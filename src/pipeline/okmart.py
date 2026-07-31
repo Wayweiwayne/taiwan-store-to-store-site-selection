@@ -1,0 +1,79 @@
+# -*- coding: utf-8 -*-
+"""OK mart 門市地址清單爬取。
+
+OK 官網門市查詢 `convenient_shopSearch_Result.aspx` 為公開 GET 端點,
+以 city 參數回傳該縣市所有門市(名稱+地址+店號)。**站上僅有地址,
+無經緯度**(地圖以 Google Maps 地址查詢字串呈現),故此腳本只取地址,
+座標留待後續 geocode。逐縣市查詢,以店號去重。
+"""
+from __future__ import annotations
+
+import re
+import time
+
+import pandas as pd
+import requests
+
+from config import RAW, USER_AGENT, REQUEST_TIMEOUT, CRAWL_DELAY
+
+RESULT_URL = "https://www.okmart.com.tw/convenient_shopSearch_Result.aspx"
+
+CITIES = [
+    "基隆市", "台北市", "新北市", "桃園市", "新竹市", "新竹縣", "苗栗縣",
+    "台中市", "南投縣", "彰化縣", "雲林縣", "嘉義市", "嘉義縣", "台南市",
+    "高雄市", "屏東縣", "宜蘭縣", "花蓮縣", "台東縣", "澎湖縣", "金門縣", "連江縣",
+]
+
+HEADERS = {
+    "User-Agent": USER_AGENT,
+    "Referer": "https://www.okmart.com.tw/convenient_shopSearch",
+    "X-Requested-With": "XMLHttpRequest",
+}
+
+# <h2>name</h2><span>address</span> ... showshop('id','addr')
+ROW_RE = re.compile(
+    r"<h2>(?P<name>.*?)</h2>\s*<span>(?P<addr>.*?)</span>.*?showshop\('(?P<id>[^']+)'",
+    re.S,
+)
+
+
+def fetch_city(city: str) -> list[dict]:
+    r = requests.get(
+        RESULT_URL,
+        params={"city": city, "zipcode": "", "key": "", "service": "", "service2": ""},
+        headers=HEADERS, timeout=REQUEST_TIMEOUT, verify=True,
+    )
+    r.raise_for_status()
+    rows = []
+    for m in ROW_RE.finditer(r.text):
+        rows.append({
+            "store_id": m.group("id").strip(),
+            "name": re.sub(r"\s+", "", m.group("name")),
+            "address": re.sub(r"\s+", "", m.group("addr")),
+            "city": city,
+        })
+    return rows
+
+
+def crawl() -> pd.DataFrame:
+    all_rows: dict[str, dict] = {}
+    for c in CITIES:
+        try:
+            rows = fetch_city(c)
+        except Exception as e:  # noqa: BLE001
+            print(f"  [{c}] ERROR {e}")
+            continue
+        for r in rows:
+            all_rows[r["store_id"]] = r  # 以店號去重
+        print(f"  [{c}] {len(rows)} 家 (累計去重 {len(all_rows)})")
+        time.sleep(CRAWL_DELAY)
+    df = pd.DataFrame(all_rows.values())
+    df["brand"] = "ok_mart"
+    return df[["brand", "store_id", "name", "address", "city"]]
+
+
+if __name__ == "__main__":
+    df = crawl()
+    out = RAW / "okmart_addr.csv"
+    df.to_csv(out, index=False, encoding="utf-8-sig")
+    print(f"\nOK mart: {len(df)} 家 → {out}")

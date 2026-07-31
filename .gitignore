@@ -1,0 +1,11 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+data/
+.ipynb_checkpoints/
+*.log
+cache/
+.claude/
+# 老師提供的研究資料,公開授權未確認前不進版控
+inspiration/

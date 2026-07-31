@@ -1,0 +1,164 @@
+# 台灣蝦皮店到店「白地」展店分析
+
+> 以公開資料建立村里級 **需求 × 可及性** 模型,把「白地」拆成兩種本質不同的缺口,
+> 並各自給出量化選點方案。全台 7,986 村里 · 蝦皮 3,493 家 · 競爭取貨網 12,235 家。
+
+![兩類白地](progress_reports/figures/whitespace_two_lens.png)
+
+---
+
+## 一句話結論
+
+全台取貨可及性分析指出**兩種本質不同的白地**——
+**林口/龜山型**(有店,但人均密度落後競爭,需 densification)與
+**金門/農業縣型**(根本沒店,需 footprint 拓點)。
+前者補 ~50 點可削減三分之二人均缺口,後者開 30 點即覆蓋逾半未服務人口。
+兩項結論皆通過參數敏感度檢定。
+
+## 問題
+
+蝦皮店到店該往哪開下一家?
+
+```
+資料 pipeline ──► 需求分數 ──► E2SFCA 可及性 ──┬─► 白地 A 人均不足 ──► 加密試算
+                                              └─► 白地 B 絕對不足 ──► MCLP 拓點
+                                                         └────────► 敏感度檢定
+```
+
+## 資料
+
+| 圖層 | 內容 | 筆數 | 來源 |
+|---|---|---|---|
+| 村里主表 | 界圖 + 人口 + 所得 | 7,986 | 內政部 / 財政部 open data |
+| 目標通路 | 蝦皮店到店(智取 3,016 / 一般 477) | 3,493 | 官方 XHR 端點 |
+| 競爭取貨網 | 7-11 7,362 + 全家 4,507 + OK 366 | 12,235 | 各超商官方 API + TGOS geocode |
+
+資料工程上有三個非平凡的問題,細節見 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md):
+
+- **原計畫指定的 GitHub 超商資料集已過期 10 年** → 改爬各超商官方即時 API。
+- **蝦皮端點單次只回最近 100 筆** → 自寫自適應四叉樹,回滿 100 就遞迴細分,243 次查詢抓齊全台;
+  去重後 3,493 家與官方彙總端點完全吻合。
+- **OK mart 官網只給地址不給座標** → 走內政部 TGOS 批次地址比對。第一輪有 60 家因原始地址寫成
+  雙門牌(`420.422號`、`210、212號`)被配到錯的門牌號,最大偏差 4.6 km;自寫地址正規化器
+  跑第二輪後,門牌完全一致者由 304 家升至 349 家,總定位率 366/370 = **98.9%**。
+
+## 方法
+
+**旅行時間**:全國路網 routing 不可行(單一行政區即 6,609 節點 / 54 秒),
+改在都會/郊區/鄉間三型樣本區實建 OSMnx 路網、各抽 300 對 OD 校準繞路係數:
+走路 1.26 / 4.8 km·h⁻¹,開車 1.31 / 50.9 km·h⁻¹。
+
+**E2SFCA**:高斯衰減 `G(t) = exp(−t²/2β²)`,β = 6 分、截斷 15 分。
+Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網各算一版。
+
+> **關鍵語意**:E2SFCA 的「可及性低」是**人均**概念(供給 ÷ 加權人口),**不是「附近沒店」**。
+> 這個區分是整份分析的樞紐,也是把白地分成兩種的理由。
+
+**兩類白地**
+
+| 類型 | 定義 | 語意 |
+|---|---|---|
+| A 人均服務不足 | demand 百分位 × (1 − 蝦皮人均可及百分位),僅限 15 分內有店者 | 有店,但每人分到的服務不足 |
+| B 絕對覆蓋不足 | demand 百分位 × 最近蝦皮行車時間百分位 | 附近真的沒店 |
+
+**選點**:白地 B 用 MCLP(貪婪 + PuLP/CBC 精確 MILP 對照);
+白地 A 用加密試算——利用 E2SFCA 的 `R_j` 只取決於該店自身集水區人口這點,
+新增一店的貢獻 `ΔAᵢ = R_k·W_ik` 是**解析可加**的,不必重跑 E2SFCA。
+
+## 主要發現
+
+- **市場型態三分**:蝦皮已覆蓋 3,855 / 競爭已佔·高優先 562 / 純未服務 3,291 村里。
+- **林口/龜山重劃區是最強白地**:人口高、需求高,蝦皮有店但只有競爭網的兩成
+  (林口 21:80、龜山 33:163)。
+- **MCLP 前 30 點覆蓋 55% 未服務人口**,貪婪解與 CBC 精確解在 p=30 完全一致(皆 354k)。
+  金門三點的 union 覆蓋 137.1k,即該縣 137.7k 未服務人口的 **99.6%**。
+- **加密邊際遞減明顯**:前 ~50 點削減 68% 人均缺口,但要把擁擠新市鎮完全拉到全台中位需 ~120–190 點。
+- **敏感度**:`ws_absolute` 在 6 種參數擾動下 Spearman ρ = 1.00、Top-50 重疊 100%;
+  `ws_percapita` ρ = 0.90–1.00。MCLP 的**村里**選擇對半徑敏感(Jaccard 低至 0.05),
+  但**縣市**層級 Jaccard 0.80–1.00 —— 故輸出應解讀為優先區位而非門市地址。
+
+完整成果見 **[`progress_reports/REPORT.md`](progress_reports/REPORT.md)**。
+
+## 成果圖
+
+| 圖 | 內容 | 腳本 |
+|---|---|---|
+| `demand_correlation.png` | 需求變數相關網絡 + Spearman 矩陣 | `src/viz/corr_network.py` |
+| `sample_accessibility_dual.png` | 蝦皮 vs 競爭可及性雙面板 | `src/viz/map_accessibility.py` |
+| `whitespace_two_lens.png` | 兩類白地對照 | `src/viz/map_whitespace_two.py` |
+| `whitespace_bivariate.png` | 白地 bivariate choropleth | `src/viz/map_whitespace.py` |
+| `whitespace_zoom_linkou.png` | 林口/龜山密度落後 zoom | `src/viz/map_zoom_linkou.py` |
+| `mclp_sites.png` | MCLP 30 點選址 + 邊際曲線 | `src/viz/map_mclp.py` |
+| `densify.png` | 加密填補曲線 + 補點鄉鎮 | `src/viz/densify_plot.py` |
+| `sensitivity.png` | 白地 / MCLP 穩定度 | `src/viz/sensitivity_plot.py` |
+
+## 如何重跑
+
+`data/` 未納入版控(原始檔含大型政府開放資料)。從零重建:
+
+```bash
+python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
+
+# W1 抓資料 → 建村里主表
+python src/pipeline/cvs_seven.py
+python src/pipeline/cvs_family.py
+python src/pipeline/shopee.py
+python src/pipeline/okmart.py
+python src/pipeline/build_master.py
+
+# OK mart geocode(TGOS 為網頁上傳、email 回信下載,需人工兩步)
+python src/pipeline/geocode_ok.py --prepare   # 產生上傳檔
+#   → 人工上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 data/raw/Address_Finish.csv
+python src/pipeline/geocode_ok.py --round2    # 正規化失敗地址,產生第二輪上傳檔
+python src/pipeline/geocode_ok.py             # 合併兩輪 → okmart_stores.csv
+
+python src/pipeline/build_layers.py           # 併成 cvs_all / shopee_stores 契約檔
+
+# W2 需求 + 可及性
+python src/pipeline/demand_score.py
+python src/pipeline/calibrate_detour.py
+python src/pipeline/accessibility.py
+
+# W3 選點 + 驗證
+python src/pipeline/mclp.py
+python src/pipeline/densify.py
+python src/pipeline/sensitivity.py
+
+# 出圖
+python src/viz/corr_network.py   # 其餘 src/viz/*.py 同
+```
+
+Windows 下請設 `PYTHONUTF8=1`。
+
+## 專案結構
+
+```
+src/pipeline/     資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度
+src/viz/          出圖(共用 style.py:配色、中文字型、比例尺、指北針)
+data/raw/         原始下載(未版控)
+data/interim/     中繼檔,含 TGOS 上傳/回收檔(未版控)
+data/processed/   契約檔:村里主表、門市圖層、可及性、選點結果(未版控)
+progress_reports/ 總報告 REPORT.md + 分項 W1/W2/W3 報告 + figures/
+docs/             DATA_SOURCES.md 資料溯源與新鮮度紀錄
+```
+
+## 限制
+
+- **旅行時間為近似**:直線距離 × 校準繞路係數,非實際 routing。離島「最近店時間」含跨海代理距離,
+  僅供相對排序。
+- **供給端未計容量**:E2SFCA 目前令 `S_j = 1`,智取店與一般店被視為等價。
+- **競爭網不完整**:萊爾富(~1,400,Akamai 反爬)未納入 → 競爭可及性低估,白地判斷偏**保守**。
+- **年份落差**:所得為 111 年度(2022),人口為 115 年 6 月(2026);新重劃區網購傾向可能被低估。
+- **只有一個截面**:現存門市是存活至今的 stock,無進退場歷史,故存在 survivor bias,
+  也無法回答「開了能不能活下來」。
+
+## 用詞紀律
+
+本專案**無**營收、包裹量、租金、失敗率資料,因此刻意不做兩種宣稱:
+
+1. 不寫「ROI 最高」,只寫「高優先機會區」。真正的 risk-adjusted ROI 需要存活率與成本資料。
+2. 「競爭密度高 = 需求已驗證」是**待檢驗假說**,不是結論——競爭店多也可能只反映都市化、
+   交通節點,或超商自身的網路策略。
+
+同理,加密試算中**解析精確**的是貢獻量 `ΔAᵢ`,不是選點;選點目標含飽和項
+`Σᵢ popᵢ·max(0, med − Aᵢ)`,屬 monotone submodular,貪婪有 1−1/e 保證但非精確最佳解。
