@@ -45,4 +45,4 @@ travel_time_min = haversine_km × detour_factor ÷ speed_kmh × 60
   開車:detour=1.31, speed=50.9
 ```
 
-**產出檔**:`progress_reports/_w2_detour_calib.csv`(逐樣本原始數據)。
+**產出檔**:`progress_reports/audit/_w2_detour_calib.csv`(逐樣本原始數據)。

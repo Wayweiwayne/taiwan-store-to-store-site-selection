@@ -138,6 +138,7 @@ requirements.txt
 src/pipeline/          資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度
 src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)
 progress_reports/      總報告 REPORT.md + 分項 W1/W2/W3 報告 + figures/
+progress_reports/audit/  資料稽核腳本與逐列佐證檔(報告數字的原始依據)
 docs/DATA_SOURCES.md   資料溯源、端點、新鮮度與已知缺口
 docs/planning/         提案 → 定案計畫 → 審查報告 → 各週執行計畫(過程紀錄)
 data/                  raw / interim / processed(未版控,見「如何重跑」)

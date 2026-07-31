@@ -25,9 +25,10 @@
 
 278 筆缺口中,**227 筆同時無人口**(demand 本就排除),真正「有人口但缺所得」僅 **51 筆(0.66%)**。此為 v1 可接受範圍(DATA_SOURCES.md 已誠實記錄)。若第二輪要救回,需改為:剝除方括號標記 + base-char 對照,而非固定異體字對表——ROI 低,暫不投入。
 
-**產出檔**:
+**產出檔**(皆在 `progress_reports/audit/`):
 - `income_variant_recovered.csv`(0 列)
 - `_w2_reconcile_summary.csv`、`_w2_truly_missing.csv`(278 筆逐列)
+- `_w2_taskA_reconcile.py`(稽核腳本)
 
 **build_master.py 變更(SA-3 已寫入,未執行)**:新增 `income_join_method` 欄(direct / variant_matched / missing)與 `VARIANT_PAIRS`/`_apply_variants()`。因異體字對照實測救回 0,波次一收束重跑主表時此欄實質等同 direct/missing 兩值;保留欄位供後續改進。
 
@@ -55,4 +56,5 @@
 
 **其他欄位健全性**:`is_opening` 全為 1(3,493 家全營業);`point_status` 0=3,472 / 3=20 / 2=1;`store_id`/`station_id` 皆唯一(nunique=3,493,無重複);座標無異常(前述交叉驗證座標異常 0 筆)。
 
-**產出檔**:`shopee_type_sample.csv`(20 家抽樣)。
+**產出檔**:`progress_reports/audit/shopee_type_sample.csv`(20 家抽樣)、
+同目錄 `_w2_taskB_shopee.py`(稽核腳本)。
