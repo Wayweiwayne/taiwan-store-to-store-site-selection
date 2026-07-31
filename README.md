@@ -133,14 +133,18 @@ Windows 下請設 `PYTHONUTF8=1`。
 ## 專案結構
 
 ```
-src/pipeline/     資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度
-src/viz/          出圖(共用 style.py:配色、中文字型、比例尺、指北針)
-data/raw/         原始下載(未版控)
-data/interim/     中繼檔,含 TGOS 上傳/回收檔(未版控)
-data/processed/   契約檔:村里主表、門市圖層、可及性、選點結果(未版控)
-progress_reports/ 總報告 REPORT.md + 分項 W1/W2/W3 報告 + figures/
-docs/             DATA_SOURCES.md 資料溯源與新鮮度紀錄
+README.md              專案門面(本檔)
+requirements.txt
+src/pipeline/          資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度
+src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)
+progress_reports/      總報告 REPORT.md + 分項 W1/W2/W3 報告 + figures/
+docs/DATA_SOURCES.md   資料溯源、端點、新鮮度與已知缺口
+docs/planning/         提案 → 定案計畫 → 審查報告 → 各週執行計畫(過程紀錄)
+data/                  raw / interim / processed(未版控,見「如何重跑」)
 ```
+
+> `docs/planning/` 保留專案的決策脈絡;**看成果請直接讀
+> [`progress_reports/REPORT.md`](progress_reports/REPORT.md)**。
 
 ## 限制
 
