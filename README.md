@@ -13,7 +13,7 @@
 **林口/龜山型**(有店,但人均密度落後競爭,需 densification)與
 **金門/農業縣型**(根本沒店,需 footprint 拓點)。
 前者補 ~50 點可削減三分之二人均缺口,後者開 30 點即覆蓋逾半未服務人口。
-兩項結論皆通過參數敏感度檢定。
+兩項結論皆通過參數敏感度檢定;需求指標另以財政部稅籍超商做外部效標驗證。
 
 ## 問題
 
@@ -23,6 +23,7 @@
 資料 pipeline ──► 需求分數 ──► E2SFCA 可及性 ──┬─► 白地 A 人均不足 ──► 加密試算
                                               └─► 白地 B 絕對不足 ──► MCLP 拓點
                                                          └────────► 敏感度檢定
+                     └──────────────────────────────────────────► 外部效標驗證
 ```
 
 ## 資料
@@ -32,6 +33,7 @@
 | 村里主表 | 界圖 + 人口 + 所得 | 7,986 | 內政部 / 財政部 open data |
 | 目標通路 | 蝦皮店到店(智取 3,016 / 一般 477) | 3,493 | 官方 XHR 端點 |
 | 競爭取貨網 | 7-11 7,362 + 全家 4,507 + OK 366 | 12,235 | 各超商官方 API + TGOS geocode |
+| 外部效標 | 稅籍登記超商(行業代號 4711xx) | 22,747 | 財政部營業登記檔 |
 
 資料工程上有三個非平凡的問題,細節見 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md):
 
@@ -77,6 +79,23 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
   `ws_percapita` ρ = 0.90–1.00。MCLP 的**村里**選擇對半徑敏感(Jaccard 低至 0.05),
   但**縣市**層級 Jaccard 0.80–1.00 —— 故輸出應解讀為優先區位而非門市地址。
 
+## 驗證與穩健性(Phase 1)
+
+用三個可證偽的檢定去打模型最脆弱的三個地方。**其中一項未通過,結果照寫。**
+
+| 問的問題 | 方法 | 結果 |
+|---|---|---|
+| demand_score 有外部效度嗎? | 22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset) | **stock 通過**(ρ=+0.62, p=1.1e-08)、**flow 未通過**(p=0.44) |
+| 蝦皮是否貼著競爭網開? | cross-K,虛無 = 人口加權隨機(非 CSR) | 全 12 個半徑顯著**共位**;超額 250 m 1.79× → 10 km 1.12× |
+| 門市容量不等價會翻盤嗎? | E2SFCA 相對供給權重 0.6–1.2 掃描 | **不會**;ρ ≥ 0.987、Top-50 重疊 ≥ 90% |
+
+> **flow 未通過是有意義的結果,不是失敗**:demand_score 抓得到需求**存量**在哪,
+> 卻不預測業者的短期展店**流量**。故本專案的白地清單是**規範性建議**(該往哪開),
+> 不是對產業行為的描述(業者實際往哪開)—— 兩者的差距正是機會所在。
+> 交叉佐證:稅籍檔獨立指出**林口區需求全國第 2,每萬人超商僅 5.7 家**(中位 7.1)。
+
+細節與限制見 **[`progress_reports/P1_VALIDATION.md`](progress_reports/P1_VALIDATION.md)**。
+
 完整成果見 **[`progress_reports/REPORT.md`](progress_reports/REPORT.md)**。
 
 ## 成果圖
@@ -91,6 +110,8 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 | `mclp_sites.png` | MCLP 30 點選址 + 邊際曲線 | `src/viz/map_mclp.py` |
 | `densify.png` | 加密填補曲線 + 補點鄉鎮 | `src/viz/densify_plot.py` |
 | `sensitivity.png` | 白地 / MCLP 穩定度 | `src/viz/sensitivity_plot.py` |
+| `p1_external_validation.png` | 稅籍超商外部效標(stock 通過 / flow 虛無) | `src/viz/validation_plot.py` |
+| `p1_crossk.png` | cross-K 共位檢定 + 街廓尺度衰減 | `src/viz/crossk_plot.py` |
 
 ## 如何重跑
 
@@ -124,6 +145,12 @@ python src/pipeline/mclp.py
 python src/pipeline/densify.py
 python src/pipeline/sensitivity.py
 
+# P1 驗證與穩健性
+python src/pipeline/validate_taxreg.py         # 稅籍外部效標(首次會從 359MB 原始檔篩超商)
+python src/pipeline/validate_taxreg.py --tgos  # 產生村里級驗證所需的 TGOS 上傳檔
+python src/pipeline/crossk.py                  # cross-K,199 次模擬
+python src/pipeline/capacity_sensitivity.py
+
 # 出圖
 python src/viz/corr_network.py   # 其餘 src/viz/*.py 同
 ```
@@ -135,9 +162,9 @@ Windows 下請設 `PYTHONUTF8=1`。
 ```
 README.md              專案門面(本檔)
 requirements.txt
-src/pipeline/          資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度
+src/pipeline/          資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度、外部驗證
 src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)
-progress_reports/      總報告 REPORT.md + 分項 W1/W2/W3 報告 + figures/
+progress_reports/      總報告 REPORT.md + 分項 W1/W2/W3 + P1 驗證報告 + figures/
 progress_reports/audit/  資料稽核腳本與逐列佐證檔(報告數字的原始依據)
 docs/DATA_SOURCES.md   資料溯源、端點、新鮮度與已知缺口
 docs/planning/         提案 → 定案計畫 → 審查報告 → 各週執行計畫(過程紀錄)
@@ -151,11 +178,15 @@ data/                  raw / interim / processed(未版控,見「如何重跑」
 
 - **旅行時間為近似**:直線距離 × 校準繞路係數,非實際 routing。離島「最近店時間」含跨海代理距離,
   僅供相對排序。
-- **供給端未計容量**:E2SFCA 目前令 `S_j = 1`,智取店與一般店被視為等價。
+- **供給端未計容量**:E2SFCA 令 `S_j = 1`,智取店與一般店視為等價。
+  台灣無公開的門市取貨容量資料,故不宣稱真值——但已做情境檢定:
+  即使把智取店供給砍到一般店的 0.6 倍,白地排名 ρ = 0.987、Top-50 重疊 90%,**結論不翻盤**。
 - **競爭網不完整**:萊爾富(~1,400,Akamai 反爬)未納入 → 競爭可及性低估,白地判斷偏**保守**。
 - **年份落差**:所得為 111 年度(2022),人口為 115 年 6 月(2026);新重劃區網購傾向可能被低估。
 - **只有一個截面**:現存門市是存活至今的 stock,無進退場歷史,故存在 survivor bias,
-  也無法回答「開了能不能活下來」。
+  也無法回答「開了能不能活下來」。同樣的偏誤也限制了稅籍外部驗證的 flow 效標。
+- **模型是規範性的**:外部驗證顯示 demand_score 預測得了超商**存量**分布(ρ=+0.62),
+  但預測不了近年**新設**分布(p=0.44)。清單回答「依需求該往哪開」,不是「業者會往哪開」。
 
 ## 用詞紀律
 
@@ -164,6 +195,9 @@ data/                  raw / interim / processed(未版控,見「如何重跑」
 1. 不寫「ROI 最高」,只寫「高優先機會區」。真正的 risk-adjusted ROI 需要存活率與成本資料。
 2. 「競爭密度高 = 需求已驗證」是**待檢驗假說**,不是結論——競爭店多也可能只反映都市化、
    交通節點,或超商自身的網路策略。
+   Phase 1 的 cross-K 只證實了假說的**空間前提**(蝦皮確實比人口虛無更貼近競爭門市,
+   且是街廓尺度),但共位無法區辨「需求已驗證」「共同追逐同一批街廓」「直接模仿選址」
+   三種解釋——那需要進退場時序或包裹量資料。**故用詞維持「待檢驗假說」。**
 
 同理,加密試算中**解析精確**的是貢獻量 `ΔAᵢ`,不是選點;選點目標含飽和項
 `Σᵢ popᵢ·max(0, med − Aᵢ)`,屬 monotone submodular,貪婪有 1−1/e 保證但非精確最佳解。

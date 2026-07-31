@@ -44,6 +44,9 @@ FLOOR = re.compile(r"號.*$")
 # TGOS 門牌庫不收園區名,夾在鄉鎮市區與路名之間會導致查無此址。
 # 不可加入泛用的「園區」:會把「大園區」「桃園區」等行政區名吃掉。
 ZONE = re.compile(r"(?<=[區鄉鎮市])[\u4e00-\u9fff]{0,4}(?:加工出口區|科學工業園區|科學園區|工業區)")
+# 稅籍地址常帶鄰別(「永平村８鄰永平路」),TGOS 門牌庫不收,留著會查無此址
+LIN = re.compile(r"\d+鄰")
+DASH = "-－—―–"                  # 含 U+2015(稅籍檔 820 筆)與 U+2013
 CN_DIGITS = {c: str(i) for i, c in enumerate("〇一二三四五六七八九")}
 
 
@@ -62,9 +65,10 @@ def clean_addr(s: str) -> str:
     s = str(s).translate(FULLWIDTH)
     s = re.sub(r"[(（].*?[)）]", "", s)
     s = ZONE.sub("", s)
+    s = LIN.sub("", s)
     s = re.sub(r"([〇一二三四五六七八九十]{1,3})號", _cn_house_no, s)
     # 123-4:後數小於前數視為「之」,否則是門牌區間、取前者
-    s = re.sub(r"(\d+)[-－—]\s*(\d+)(?=號)",
+    s = re.sub(rf"(\d+)[{DASH}]\s*(\d+)(?=號)",
                lambda m: f"{m[1]}之{m[2]}" if int(m[2]) < int(m[1]) else m[1], s)
     prev = None
     while prev != s:  # 三重以上門牌需反覆收斂

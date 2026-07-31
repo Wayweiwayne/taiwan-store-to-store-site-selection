@@ -209,6 +209,34 @@ MCLP 的 SERVE_MIN 與 COVER_MIN 10→8/15。
 
 ---
 
+## 8.5 外部驗證與穩健性(Phase 1)
+
+第 8 節檢定的是「參數換了會不會變」,這節檢定的是三件更根本的事,
+細節見 **[`P1_VALIDATION.md`](P1_VALIDATION.md)**。
+
+| 問的問題 | 方法 | 結果 |
+|---|---|---|
+| demand_score 有外部效度嗎? | 22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset) | **stock 通過**(ρ=+0.62, LR p=1.1e-08)、**flow 未通過**(p=0.44) |
+| 蝦皮是否貼著競爭網開? | cross-K,虛無 = 人口加權隨機(非 CSR),199 次模擬 | 全 12 個半徑顯著**共位**;超額 250 m 1.79× → 10 km 1.12× |
+| 門市容量不等價會翻盤嗎? | E2SFCA 相對供給權重 0.6–1.2 掃描 | **不會**;ρ ≥ 0.987、Top-50 重疊 ≥ 90% |
+
+![外部驗證](figures/p1_external_validation.png)
+
+**flow 未通過,是本報告最該被認真讀的一行。** 它說的是:demand_score 抓得到需求
+**存量**在哪(超商密度跟著它走),卻不預測業者的短期展店**流量**。
+因此第 9 節的建議是**規範性**的(依需求與可及性該往哪開),而非對產業行為的預測。
+兩者的差距正是機會所在——最乾淨的例證是**林口區:需求全國第 2,
+每萬人在營超商僅 5.7 家(全國中位 7.1)**,由一份完全獨立的稅籍資料指認出來,
+與第 5 節用完全不同資料得到的結論吻合。
+
+![cross-K](figures/p1_crossk.png)
+
+cross-K 證實了「競爭密度高 = 需求已驗證」這個假說的**空間前提**,
+但共位無法區辨「需求已驗證」「雙方共同追逐同一批街廓」「直接模仿選址」三種解釋,
+故第 10 節的用詞紀律維持不變:仍稱**待檢驗假說**。
+
+---
+
 ## 9. 商業建議
 
 | 行動 | 對象 | 投資節奏 | 依據 |
@@ -234,6 +262,13 @@ MCLP 的 SERVE_MIN 與 COVER_MIN 10→8/15。
 - 直線 × 繞路係數近似路網,非實際 routing;離島「最近店時間」含跨海代理距離,為相對排序用、非實際航程。
 - 候選點以村里代表點近似;實務選址需疊合租金、人流、既有點位。
 - 二元覆蓋未計容量/擁擠;加密試算為一階人均可及估計,非門市營收模型。
+  E2SFCA 的 `S_j = 1` 已做情境檢定(智取:一般 = 0.6–1.2),排序不翻盤;
+  但仍不等於有真實容量資料。
+- **模型是規範性而非描述性**:外部驗證顯示 demand_score 預測得了超商存量分布,
+  預測不了近年新設分布。清單回答「該往哪開」,不回答「業者會往哪開」。
+- 稅籍檔無歇業日期 → flow 效標實為「新設**且存活**」,存在存活者偏誤;
+  1,258 個事件散在 368 鄉鎮、中位 1 家/鄉鎮,檢力有限,「未拒絕」≠「證明無關」。
+  已產出 22,747 筆地址的 TGOS 上傳檔,待定位後可推進到村里級。
 
 ---
 
@@ -249,6 +284,10 @@ MCLP 的 SERVE_MIN 與 COVER_MIN 10→8/15。
 | `mclp_sites.png` | MCLP 30 點選址 + 邊際曲線 | `src/viz/map_mclp.py` |
 | `densify.png` | 加密填補曲線 + 補點鄉鎮 | `src/viz/densify_plot.py` |
 | `sensitivity.png` | 白地 / MCLP 穩定度 | `src/viz/sensitivity_plot.py` |
+| `p1_external_validation.png` | 稅籍超商外部效標(stock 通過 / flow 虛無) | `src/viz/validation_plot.py` |
+| `p1_crossk.png` | cross-K 共位檢定 + 街廓尺度衰減 | `src/viz/crossk_plot.py` |
 
 **核心引擎**:`accessibility.py`(E2SFCA)、`mclp.py`(選點)、`densify.py`(加密)、
-`sensitivity.py`(檢定)、`calibrate_detour.py`(繞路校準),皆於 `src/pipeline/`。
+`sensitivity.py`(檢定)、`calibrate_detour.py`(繞路校準)、
+`validate_taxreg.py`(外部驗證)、`crossk.py`(點過程)、
+`capacity_sensitivity.py`(容量情境),皆於 `src/pipeline/`。
