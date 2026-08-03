@@ -64,6 +64,9 @@ def clean_addr(s: str) -> str:
     """把 OK mart 的自由書寫地址壓成 TGOS 能解析的單一門牌。"""
     s = str(s).translate(FULLWIDTH)
     s = re.sub(r"[(（].*?[)）]", "", s)
+    # 稅籍地址的行政區名常夾全形空白(「新竹市東　區」),TGOS 會查無此址;
+    # 新竹市東區因此整區失敗 17%,對村里級分析是地理上不隨機的缺漏,必須清掉。
+    s = re.sub(r"[\s\u3000]", "", s)
     s = ZONE.sub("", s)
     s = LIN.sub("", s)
     s = re.sub(r"([〇一二三四五六七八九十]{1,3})號", _cn_house_no, s)

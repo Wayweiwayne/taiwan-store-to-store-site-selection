@@ -63,7 +63,8 @@ def main():
     apply_style()
     g = load()
     shopee = pd.read_csv(PROCESSED / "shopee_stores.csv").dropna(subset=["lon", "lat"])
-    cvs = pd.read_csv(PROCESSED / "cvs_711_family.csv").dropna(subset=["lon", "lat"])
+    # 必須與 accessibility.py 算 A_cvs_drive 用的同一份圖層,否則圖上的點與底色不同源
+    cvs = pd.read_csv(PROCESSED / "cvs_all.csv").dropna(subset=["lon", "lat"])
 
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 8.2))
     panel(axes[0], g, "A_shopee_drive", shopee,

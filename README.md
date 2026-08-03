@@ -1,7 +1,7 @@
 # 台灣蝦皮店到店「白地」展店分析
 
 > 以公開資料建立村里級 **需求 × 可及性** 模型,把「白地」拆成兩種本質不同的缺口,
-> 並各自給出量化選點方案。全台 7,986 村里 · 蝦皮 3,493 家 · 競爭取貨網 12,235 家。
+> 並各自給出量化選點方案。全台 7,986 村里 · 蝦皮 3,493 家 · 競爭取貨網 14,077 家(四大超商)。
 
 ![兩類白地](progress_reports/figures/whitespace_two_lens.png)
 
@@ -12,7 +12,7 @@
 全台取貨可及性分析指出**兩種本質不同的白地**——
 **林口/龜山型**(有店,但人均密度落後競爭,需 densification)與
 **金門/農業縣型**(根本沒店,需 footprint 拓點)。
-前者補 ~50 點可削減三分之二人均缺口,後者開 30 點即覆蓋逾半未服務人口。
+前者補 ~50 點可削減約三分之二人均缺口,後者開 30 點即覆蓋逾半未服務人口。
 兩項結論皆通過參數敏感度檢定;需求指標另以財政部稅籍超商做外部效標驗證。
 
 ## 問題
@@ -32,7 +32,7 @@
 |---|---|---|---|
 | 村里主表 | 界圖 + 人口 + 所得 | 7,986 | 內政部 / 財政部 open data |
 | 目標通路 | 蝦皮店到店(智取 3,016 / 一般 477) | 3,493 | 官方 XHR 端點 |
-| 競爭取貨網 | 7-11 7,362 + 全家 4,507 + OK 366 | 12,235 | 各超商官方 API + TGOS geocode |
+| 競爭取貨網 | 7-11 7,362 + 全家 4,507 + 萊爾富 1,842 + OK 366 | 14,077 | 各超商官方 API + TGOS geocode |
 | 外部效標 | 稅籍登記超商(行業代號 4711xx) | 22,747 | 財政部營業登記檔 |
 
 資料工程上有三個非平凡的問題,細節見 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md):
@@ -40,9 +40,10 @@
 - **原計畫指定的 GitHub 超商資料集已過期 10 年** → 改爬各超商官方即時 API。
 - **蝦皮端點單次只回最近 100 筆** → 自寫自適應四叉樹,回滿 100 就遞迴細分,243 次查詢抓齊全台;
   去重後 3,493 家與官方彙總端點完全吻合。
-- **OK mart 官網只給地址不給座標** → 走內政部 TGOS 批次地址比對。第一輪有 60 家因原始地址寫成
-  雙門牌(`420.422號`、`210、212號`)被配到錯的門牌號,最大偏差 4.6 km;自寫地址正規化器
-  跑第二輪後,門牌完全一致者由 304 家升至 349 家,總定位率 366/370 = **98.9%**。
+- **OK mart 與萊爾富官網只給地址不給座標** → 走內政部 TGOS 批次地址比對。OK mart 第一輪有 60 家
+  因原始地址寫成雙門牌(`420.422號`、`210、212號`)被配到錯的門牌號,最大偏差 4.6 km;
+  自寫地址正規化器跑第二輪後,門牌完全一致者由 304 家升至 349 家,總定位率 366/370 = **98.9%**。
+  同一支正規化器接著處理萊爾富(1,842/1,860)與 22,747 筆稅籍地址(22,439,**98.6%**)。
 
 ## 方法
 
@@ -69,30 +70,36 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 
 ## 主要發現
 
-- **市場型態三分**:蝦皮已覆蓋 3,855 / 競爭已佔·高優先 562 / 純未服務 3,291 村里。
+- **市場型態三分**:蝦皮已覆蓋 3,855 / 競爭已佔·高優先 578 / 純未服務 3,275 村里。
 - **林口/龜山重劃區是最強白地**:人口高、需求高,蝦皮有店但只有競爭網的兩成
   (林口 21:80、龜山 33:163)。
 - **MCLP 前 30 點覆蓋 55% 未服務人口**,貪婪解與 CBC 精確解在 p=30 完全一致(皆 354k)。
   金門三點的 union 覆蓋 137.1k,即該縣 137.7k 未服務人口的 **99.6%**。
-- **加密邊際遞減明顯**:前 ~50 點削減 68% 人均缺口,但要把擁擠新市鎮完全拉到全台中位需 ~120–190 點。
+- **加密邊際遞減明顯**:前 ~50 點削減 66% 人均缺口,但要把擁擠新市鎮完全拉到全台中位需 ~120–190 點。
 - **敏感度**:`ws_absolute` 在 6 種參數擾動下 Spearman ρ = 1.00、Top-50 重疊 100%;
   `ws_percapita` ρ = 0.90–1.00。MCLP 的**村里**選擇對半徑敏感(Jaccard 低至 0.05),
   但**縣市**層級 Jaccard 0.80–1.00 —— 故輸出應解讀為優先區位而非門市地址。
 
 ## 驗證與穩健性(Phase 1)
 
-用三個可證偽的檢定去打模型最脆弱的三個地方。**其中一項未通過,結果照寫。**
+用四個可證偽的檢定去打模型最脆弱的地方。**其中一項未通過,結果照寫。**
 
 | 問的問題 | 方法 | 結果 |
 |---|---|---|
 | demand_score 有外部效度嗎? | 22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset) | **stock 通過**(ρ=+0.62, p=1.1e-08)、**flow 未通過**(p=0.44) |
+| 上一格會不會只是尺度太粗? | 22,439 筆定位後,同一組檢定推到 7,708 村里(分析原生尺度) | **不是**:stock 更強(χ² 32.6 → **210.0**)、flow 仍虛無(p=0.32) |
 | 蝦皮是否貼著競爭網開? | cross-K,虛無 = 人口加權隨機(非 CSR) | 全 12 個半徑顯著**共位**;超額 250 m 1.79× → 10 km 1.12× |
 | 門市容量不等價會翻盤嗎? | E2SFCA 相對供給權重 0.6–1.2 掃描 | **不會**;ρ ≥ 0.987、Top-50 重疊 ≥ 90% |
 
 > **flow 未通過是有意義的結果,不是失敗**:demand_score 抓得到需求**存量**在哪,
 > 卻不預測業者的短期展店**流量**。故本專案的白地清單是**規範性建議**(該往哪開),
 > 不是對產業行為的描述(業者實際往哪開)—— 兩者的差距正是機會所在。
-> 交叉佐證:稅籍檔獨立指出**林口區需求全國第 2,每萬人超商僅 5.7 家**(中位 7.1)。
+> 交叉佐證:稅籍檔獨立指出**林口區需求全國第 2,每萬人超商僅 5.7 家**(中位 7.1);
+> 村里級更懸殊(17 村里每萬人 2.70,全國村里中位 6.29)。
+>
+> 村里級進一步顯示,新設門市跟著**既有供給密度**走(β = +0.30,p = 2.6e-12,
+> 限期初已有店的子樣本仍達 +0.45);而 `β_demand` 的負號**通不過**同一個穩健性檢查
+> (p 由 0.007 掉到 0.11),故只主張「不跟著需求走」,不主張「避開高需求」。
 
 細節與限制見 **[`progress_reports/P1_VALIDATION.md`](progress_reports/P1_VALIDATION.md)**。
 
@@ -111,6 +118,7 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 | `densify.png` | 加密填補曲線 + 補點鄉鎮 | `src/viz/densify_plot.py` |
 | `sensitivity.png` | 白地 / MCLP 穩定度 | `src/viz/sensitivity_plot.py` |
 | `p1_external_validation.png` | 稅籍超商外部效標(stock 通過 / flow 虛無) | `src/viz/validation_plot.py` |
+| `p1_village_validation.png` | 村里級係數森林圖 + 需求 × 供給密度五分位熱區 | `src/viz/village_validation_plot.py` |
 | `p1_crossk.png` | cross-K 共位檢定 + 街廓尺度衰減 | `src/viz/crossk_plot.py` |
 
 ## 如何重跑
@@ -125,13 +133,16 @@ python src/pipeline/cvs_seven.py
 python src/pipeline/cvs_family.py
 python src/pipeline/shopee.py
 python src/pipeline/okmart.py
+python src/pipeline/cvs_hilife.py
 python src/pipeline/build_master.py
 
-# OK mart geocode(TGOS 為網頁上傳、email 回信下載,需人工兩步)
+# OK mart / 萊爾富 geocode(TGOS 為網頁上傳、email 回信下載,需人工兩步)
 python src/pipeline/geocode_ok.py --prepare   # 產生上傳檔
 #   → 人工上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 data/raw/Address_Finish.csv
 python src/pipeline/geocode_ok.py --round2    # 正規化失敗地址,產生第二輪上傳檔
 python src/pipeline/geocode_ok.py             # 合併兩輪 → okmart_stores.csv
+python src/pipeline/cvs_hilife.py --tgos      # 同上流程,結果存 data/raw/hilife_tgos/
+python src/pipeline/cvs_hilife.py --merge     # → hilife_stores.csv
 
 python src/pipeline/build_layers.py           # 併成 cvs_all / shopee_stores 契約檔
 
@@ -146,9 +157,10 @@ python src/pipeline/densify.py
 python src/pipeline/sensitivity.py
 
 # P1 驗證與穩健性
-python src/pipeline/validate_taxreg.py         # 稅籍外部效標(首次會從 359MB 原始檔篩超商)
-python src/pipeline/validate_taxreg.py --tgos  # 產生村里級驗證所需的 TGOS 上傳檔
-python src/pipeline/crossk.py                  # cross-K,199 次模擬
+python src/pipeline/validate_taxreg.py          # 稅籍外部效標(首次會從 359MB 原始檔篩超商)
+python src/pipeline/validate_taxreg.py --tgos   # 產生 TGOS 上傳檔(可重跑,自動略過已定位的 id)
+python src/pipeline/validate_taxreg_village.py  # 村里級重跑(需先回收座標)
+python src/pipeline/crossk.py                   # cross-K,199 次模擬
 python src/pipeline/capacity_sensitivity.py
 
 # 出圖
@@ -181,12 +193,15 @@ data/                  raw / interim / processed(未版控,見「如何重跑」
 - **供給端未計容量**:E2SFCA 令 `S_j = 1`,智取店與一般店視為等價。
   台灣無公開的門市取貨容量資料,故不宣稱真值——但已做情境檢定:
   即使把智取店供給砍到一般店的 0.6 倍,白地排名 ρ = 0.987、Top-50 重疊 90%,**結論不翻盤**。
-- **競爭網不完整**:萊爾富(~1,400,Akamai 反爬)未納入 → 競爭可及性低估,白地判斷偏**保守**。
+- **競爭網涵蓋四大超商**:7-11 / 全家 / 萊爾富 / OK,共 14,077 家。
+  萊爾富 1,842 家併入後(+15.1%)白地清單**完全不動**(`ws_percapita` ρ = 1.0000、Top-50 重疊 100%),
+  只有 `market_type` 分類移動 272 個村里(高優先 562 → 578)。全家便利購等小型通路仍未納入。
 - **年份落差**:所得為 111 年度(2022),人口為 115 年 6 月(2026);新重劃區網購傾向可能被低估。
 - **只有一個截面**:現存門市是存活至今的 stock,無進退場歷史,故存在 survivor bias,
   也無法回答「開了能不能活下來」。同樣的偏誤也限制了稅籍外部驗證的 flow 效標。
 - **模型是規範性的**:外部驗證顯示 demand_score 預測得了超商**存量**分布(ρ=+0.62),
-  但預測不了近年**新設**分布(p=0.44)。清單回答「依需求該往哪開」,不是「業者會往哪開」。
+  但預測不了近年**新設**分布(鄉鎮 p=0.44、村里 p=0.32)。
+  清單回答「依需求該往哪開」,不是「業者會往哪開」。
 
 ## 用詞紀律
 

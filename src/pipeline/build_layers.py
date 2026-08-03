@@ -38,10 +38,20 @@ def build_cvs_711_family() -> pd.DataFrame:
 
 
 def build_cvs_all() -> pd.DataFrame:
-    """7-11 + 全家 + OK 三鏈。須先跑 `geocode_ok.py` 產出 okmart_stores.csv。"""
-    base = pd.read_csv(PROCESSED / "cvs_711_family.csv", dtype={"store_id": str})
-    ok = pd.read_csv(PROCESSED / "okmart_stores.csv", dtype={"store_id": str})
-    return pd.concat([base, ok[base.columns]], ignore_index=True)
+    """全國四大超商。須先跑 `geocode_ok.py`、`cvs_hilife.py --merge` 產出各自的 processed 檔。
+
+    store_id 只在各通路內唯一,跨通路會撞號 → 一律以 (chain, store_id) 為鍵。
+    """
+    frames = [pd.read_csv(PROCESSED / "cvs_711_family.csv", dtype={"store_id": str})]
+    cols = frames[0].columns
+    for f in ("okmart_stores.csv", "hilife_stores.csv"):
+        p = PROCESSED / f
+        if p.exists():
+            frames.append(pd.read_csv(p, dtype={"store_id": str})[cols])
+        else:
+            print(f"[warn] 缺 {f},cvs_all 將不含該通路")
+    return pd.concat(frames, ignore_index=True).drop_duplicates(
+        subset=["chain", "store_id"])
 
 
 def build_shopee_stores() -> pd.DataFrame:

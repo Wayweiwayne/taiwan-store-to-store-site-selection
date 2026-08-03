@@ -32,13 +32,19 @@ import statsmodels.api as sm
 from scipy import stats
 
 from config import INTERIM, PROCESSED, RAW
-from geocode_ok import clean_addr
+from geocode_ok import _read_result, clean_addr, to_wgs84
 
 CVS_INDUSTRY = {"471111", "471112", "471113", "471114"}   # 超商/便利商店
 TAXREG_RAW = RAW / "BGMOPEN1Y.csv"
 TAXREG_CVS = INTERIM / "cvs_taxreg_2607.csv"
+TAXREG_IDMAP = INTERIM / "taxreg_tgos_idmap.csv"
+# TGOS 結果檔放這裡。**不可與 OK mart 的結果檔混放**:兩者的 id 都從 1 起算,
+# 混在一起會靜默撞號、把 OK mart 的座標接到稅籍店上。
+TGOS_DIR = RAW / "taxreg_tgos"
 FLOW_FROM_ROC = 110          # 民國年;110 = 2021
-TGOS_CHUNK = 5_000           # TGOS 批次上傳單檔筆數上限
+# TGOS 批次比對有**每日 1 萬筆**上限(超額的整批只會回
+# 「已超過比對筆數限制:每日 1萬 筆」且無座標)。故一天只產一檔、留 200 筆餘裕。
+TGOS_CHUNK = 9_800
 
 
 def _norm(s: pd.Series) -> pd.Series:
@@ -68,27 +74,64 @@ def extract_cvs_from_taxreg() -> pd.DataFrame:
     return out
 
 
+def load_tgos_results() -> pd.DataFrame:
+    """回收 TGOS_DIR 下所有結果檔:展開多筆候選、剔除配額錯誤、每 id 取最佳候選。
+
+    超過每日 1 萬筆上限的批次**仍會回傳一個看似正常的結果檔**,只是
+    Response_Address 是「已超過比對筆數限制…」且無座標。不濾掉的話這些 id
+    會被當成「已處理」而永遠不再重送。
+    """
+    files = sorted(TGOS_DIR.glob("*.csv")) if TGOS_DIR.exists() else []
+    if not files:
+        return pd.DataFrame(columns=["id", "Address", "Response_Address",
+                                     "lon", "lat", "score"])
+    res = pd.concat([_read_result(p, i) for i, p in enumerate(files)],
+                    ignore_index=True)
+    res = res[~res["Response_Address"].fillna("").str.contains("超過比對筆數限制")]
+    res = (res.sort_values(["id", "score"], ascending=[True, False])
+              .drop_duplicates(subset="id", keep="first"))
+    x = pd.to_numeric(res["Response_X"], errors="coerce")
+    y = pd.to_numeric(res["Response_Y"], errors="coerce")
+    res = res[x.notna() & y.notna()].copy()
+    res["lon"], res["lat"] = to_wgs84(x[res.index], y[res.index])
+    return res[["id", "Address", "Response_Address", "lon", "lat", "score"]]
+
+
 def prepare_tgos_upload() -> None:
     """產生稅籍地址的 TGOS 批次上傳檔,供日後把驗證從鄉鎮級推進到村里級。
 
     鄉鎮級只有 368 個觀測、且鄉鎮遠大於門市集水區,對選點結論的解析度不足。
     村里級需要每筆稅籍地址的座標,而稅籍檔只有地址 → 走與 OK mart 同一條
     TGOS 批次比對路徑(網頁上傳、email 回收),故此處只產檔不定位。
+
+    可重複執行:已定位的 id 會被略過,只產出還缺的批次,以配合每日筆數上限。
     """
     tax = extract_cvs_from_taxreg().reset_index(drop=True)
     tax.insert(0, "id", range(1, len(tax) + 1))
+    tax[["id", "統一編號", "營業人名稱", "營業地址", "設立日期"]].to_csv(
+        TAXREG_IDMAP, index=False, encoding="utf-8-sig")
+
+    done = load_tgos_results()
     up = pd.DataFrame({"id": tax["id"],
                        "Address": tax["營業地址"].map(clean_addr),
                        "Response_Address": "", "Response_X": "", "Response_Y": ""})
-    for i in range(0, len(up), TGOS_CHUNK):
-        p = INTERIM / f"taxreg_tgos_upload_{i // TGOS_CHUNK + 1:02d}.csv"
-        up.iloc[i:i + TGOS_CHUNK].to_csv(p, index=False, encoding="utf-8-sig")
-        print(f"[written] {p} ({len(up.iloc[i:i + TGOS_CHUNK]):,} 筆)")
-    idmap = INTERIM / "taxreg_tgos_idmap.csv"
-    tax[["id", "統一編號", "營業人名稱", "營業地址", "設立日期"]].to_csv(
-        idmap, index=False, encoding="utf-8-sig")
-    print(f"[written] {idmap} ({len(tax):,} 筆)")
-    print("→ 人工上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 data/raw/")
+    up = up[~up["id"].isin(set(done["id"]))]
+    exact = int((done["score"] == 2).sum()) if len(done) else 0
+    print(f"稅籍 {len(tax):,} 筆:已定位 {len(done):,}"
+          f"(門牌完全一致 {exact:,}),待送 {len(up):,}")
+
+    for p in sorted(INTERIM.glob("taxreg_tgos_upload_*.csv")):
+        p.unlink()          # 留著舊批次檔會讓人把已定位的 id 再送一次、白白吃掉配額
+    if not len(up):
+        print("全部已定位,無需再送。")
+        return
+    # 只產「下一批」一個檔:配額是每日制,一次給多檔只會讓超額的批次整批作廢。
+    ch = up.iloc[:TGOS_CHUNK]
+    p = INTERIM / f"taxreg_tgos_upload_{ch['id'].iat[0]:05d}_{ch['id'].iat[-1]:05d}.csv"
+    ch.to_csv(p, index=False, encoding="utf-8-sig")
+    print(f"[written] {p} ({len(ch):,} 筆)")
+    print(f"→ 上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 {TGOS_DIR},"
+          f"再跑一次本指令取得下一批(還剩 {len(up) - len(ch):,} 筆)")
 
 
 def town_panel() -> pd.DataFrame:
@@ -140,14 +183,14 @@ def _lr(m_small, m_big, df: int = 1):
 
 
 def report(name: str, y: np.ndarray, z: np.ndarray, logpop: np.ndarray,
-           rate: np.ndarray, sat: np.ndarray | None = None):
+           rate: np.ndarray, sat: np.ndarray | None = None, unit: str = "鄉鎮"):
     """sat = 期初供給飽和度(標準化 log 每萬人店數);給了就多跑一個控制飽和的模型。"""
     m0 = fit_nb(y, None, logpop)
     m1 = fit_nb(y, z.reshape(-1, 1), logpop)
     chi2, p = _lr(m0, m1)
     rho, prho = stats.spearmanr(z, rate)
     print(f"\n=== {name} ===")
-    print(f"  總量 {y.sum():,.0f} 家 / {len(y)} 鄉鎮;每萬人中位 {np.median(rate):.2f}")
+    print(f"  總量 {y.sum():,.0f} 家 / {len(y):,} {unit};每萬人中位 {np.median(rate):.2f}")
     print(f"  [M1] ~ demand              β = {m1.params[1]:+.4f}"
           f"  (×{np.exp(m1.params[1]):.3f}/SD)  LR χ²={chi2:.1f}, p={p:.3g}")
     print(f"       Spearman(demand, 每萬人店數) ρ = {rho:+.3f}(p = {prho:.3g})")
