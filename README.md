@@ -82,12 +82,13 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 
 ## 驗證與穩健性(Phase 1)
 
-用四個可證偽的檢定去打模型最脆弱的地方。**其中一項未通過,結果照寫。**
+用五個可證偽的檢定去打模型最脆弱的地方。**其中一項未通過,結果照寫。**
 
 | 問的問題 | 方法 | 結果 |
 |---|---|---|
 | demand_score 有外部效度嗎? | 22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset) | **stock 通過**(ρ=+0.62, p=1.1e-08)、**flow 未通過**(p=0.44) |
-| 上一格會不會只是尺度太粗? | 22,439 筆定位後,同一組檢定推到 7,708 村里(分析原生尺度) | **不是**:stock 更強(χ² 32.6 → **210.0**)、flow 仍虛無(p=0.32) |
+| 上一格會不會只是尺度太粗? | 22,439 筆定位後,同一組檢定推到 7,708 村里(分析原生尺度) | **不是**:stock 更強(χ² 32.6 → **210.0**,樸素 SE;見下一列的空間修正)、flow 仍虛無(p=0.32) |
+| 把村里當獨立觀測,罰得多重? | Moran's I 排列檢定 + 鄉鎮層 cluster-robust SE | 殘差確有空間相依,**SE 膨脹 2.2×**;但 stock 結論不翻盤(p = 4.2e-14) |
 | 蝦皮是否貼著競爭網開? | cross-K,虛無 = 人口加權隨機(非 CSR) | 全 12 個半徑顯著**共位**;超額 250 m 1.79× → 10 km 1.12× |
 | 門市容量不等價會翻盤嗎? | E2SFCA 相對供給權重 0.6–1.2 掃描 | **不會**;ρ ≥ 0.987、Top-50 重疊 ≥ 90% |
 
@@ -119,6 +120,7 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 | `sensitivity.png` | 白地 / MCLP 穩定度 | `src/viz/sensitivity_plot.py` |
 | `p1_external_validation.png` | 稅籍超商外部效標(stock 通過 / flow 虛無) | `src/viz/validation_plot.py` |
 | `p1_village_validation.png` | 村里級係數森林圖 + 需求 × 供給密度五分位熱區 | `src/viz/village_validation_plot.py` |
+| `p1_spatial_diagnostics.png` | Moran 散布圖 + 樸素 vs cluster-robust CI 對照 | `src/viz/spatial_diag_plot.py` |
 | `p1_crossk.png` | cross-K 共位檢定 + 街廓尺度衰減 | `src/viz/crossk_plot.py` |
 
 ## 如何重跑
@@ -160,6 +162,7 @@ python src/pipeline/sensitivity.py
 python src/pipeline/validate_taxreg.py          # 稅籍外部效標(首次會從 359MB 原始檔篩超商)
 python src/pipeline/validate_taxreg.py --tgos   # 產生 TGOS 上傳檔(可重跑,自動略過已定位的 id)
 python src/pipeline/validate_taxreg_village.py  # 村里級重跑(需先回收座標)
+python src/pipeline/spatial_diagnostics.py      # 空間自相關診斷 + cluster-robust 重估
 python src/pipeline/crossk.py                   # cross-K,199 次模擬
 python src/pipeline/capacity_sensitivity.py
 
@@ -199,6 +202,8 @@ data/                  raw / interim / processed(未版控,見「如何重跑」
 - **年份落差**:所得為 111 年度(2022),人口為 115 年 6 月(2026);新重劃區網購傾向可能被低估。
 - **只有一個截面**:現存門市是存活至今的 stock,無進退場歷史,故存在 survivor bias,
   也無法回答「開了能不能活下來」。同樣的偏誤也限制了稅籍外部驗證的 flow 效標。
+- **空間相依只修了推論、沒修模型**:村里級檢定已改報鄉鎮層 cluster-robust SE
+  (SE 膨脹 2.2×,結論不變),但未改配適 SAR/SEM/CAR——那會移動點估計本身。
 - **模型是規範性的**:外部驗證顯示 demand_score 預測得了超商**存量**分布(ρ=+0.62),
   但預測不了近年**新設**分布(鄉鎮 p=0.44、村里 p=0.32)。
   清單回答「依需求該往哪開」,不是「業者會往哪開」。

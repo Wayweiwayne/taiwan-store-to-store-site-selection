@@ -213,13 +213,14 @@ MCLP 的 SERVE_MIN 與 COVER_MIN 10→8/15。
 
 ## 8.5 外部驗證與穩健性(Phase 1)
 
-第 8 節檢定的是「參數換了會不會變」,這節檢定的是三件更根本的事,
+第 8 節檢定的是「參數換了會不會變」,這節檢定的是四件更根本的事,
 細節見 **[`P1_VALIDATION.md`](P1_VALIDATION.md)**。
 
 | 問的問題 | 方法 | 結果 |
 |---|---|---|
 | demand_score 有外部效度嗎? | 22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset) | **stock 通過**(ρ=+0.62, LR p=1.1e-08)、**flow 未通過**(p=0.44) |
-| 上一格會不會只是尺度太粗? | 22,439 筆定位後,同一組檢定推到 **7,708 村里**(分析原生尺度) | **不是**:stock 更強(χ² 32.6 → **210.0**)、flow 仍虛無(p=0.32) |
+| 上一格會不會只是尺度太粗? | 22,439 筆定位後,同一組檢定推到 **7,708 村里**(分析原生尺度) | **不是**:stock 更強(χ² 32.6 → **210.0**,樸素 SE)、flow 仍虛無(p=0.32) |
+| 把村里當獨立觀測,罰得多重? | Moran's I 排列檢定(KNN k=8)+ 鄉鎮層 cluster-robust SE | 殘差確有空間相依,**SE 膨脹 2.2×**;但 stock 結論不翻盤(p = 4.2e-14) |
 | 蝦皮是否貼著競爭網開? | cross-K,虛無 = 人口加權隨機(非 CSR),199 次模擬 | 全 12 個半徑顯著**共位**;超額 250 m 1.79× → 10 km 1.12× |
 | 門市容量不等價會翻盤嗎? | E2SFCA 相對供給權重 0.6–1.2 掃描 | **不會**;ρ ≥ 0.987、Top-50 重疊 ≥ 90% |
 
@@ -243,6 +244,21 @@ MCLP 的 SERVE_MIN 與 COVER_MIN 10→8/15。
 相對地,`β_demand` 的負號**通不過**同一個穩健性檢查(p 由 0.007 掉到 0.11),
 故本報告只主張「新設不跟著需求走」,**不主張**「新設避開高需求」。
 林口區的佐證在村里級也更強:17 村里每萬人在營超商 2.70,全國村里中位 6.29。
+
+![空間自相關診斷](figures/p1_spatial_diagnostics.png)
+
+村里級推論還有一個沒被上面兩格處理掉的弱點:上述檢定把 7,708 個村里當成**彼此獨立**的
+觀測,但相鄰村里的殘差顯然相關,這會讓標準誤低估、p 值過小。這一格就是去量它。
+Moran's I(KNN k=8、999 次排列)顯示 stock 模型的殘差確實還有空間自相關
+(I = +0.154,p = 0.001),改用**鄉鎮層 cluster-robust** 標準誤後 SE 膨脹 2.2 倍——
+所以 1.4e-47 那種數字本來就不該直接引用,誠實的值是 **p = 4.2e-14**。
+但點估計不動、z 仍有 7.6,**結論不翻盤**;flow 側的係數幾乎沒動(0.94–1.09×),
+因為 M2 的供給密度項已經吸收掉大部分空間結構(flow 殘差 I ≈ 0,p = 0.45)。
+
+順帶產出一個獨立佐證:白地 A 人均服務不足的 Moran's I 高達 **+0.646**,
+把第 5 節「林口/龜山連片」這個肉眼印象變成可讀的統計量,
+也解釋了為何加密試算中一店的貢獻會外溢到多個鄰近村里。
+**這一格修的是推論不是模型**——SAR/SEM/CAR 會改動點估計本身,不在本階段範圍。
 
 ![cross-K](figures/p1_crossk.png)
 
@@ -287,6 +303,8 @@ cross-K 證實了「競爭密度高 = 需求已驗證」這個假說的**空間�
 - 稅籍檔無歇業日期 → flow 效標實為「新設**且存活**」,存在存活者偏誤。
   已推進到村里級(7,708 單元、1,227 個事件),故「檢力不足」不再是主要疑慮,
   但存活者偏誤仍在——要處理需多期快照。
+- **空間相依只修了推論、沒修模型**:已改用鄉鎮層 cluster-robust SE(SE 膨脹 2.2×,結論不變),
+  但未改配適 SAR/SEM/CAR;若空間落後項真的該進模型,點估計本身也會移動。
 - **競爭圖層涵蓋四大超商但非全部取貨通路**:全家便利購等小型通路未納入。
   萊爾富併入(+15.1%)未改動白地清單,顯示排序對通路涵蓋範圍不敏感,但不保證對所有通路皆然。
 
@@ -306,9 +324,11 @@ cross-K 證實了「競爭密度高 = 需求已驗證」這個假說的**空間�
 | `sensitivity.png` | 白地 / MCLP 穩定度 | `src/viz/sensitivity_plot.py` |
 | `p1_external_validation.png` | 稅籍超商外部效標(stock 通過 / flow 虛無) | `src/viz/validation_plot.py` |
 | `p1_village_validation.png` | 村里級係數森林圖 + 需求 × 供給密度五分位熱區 | `src/viz/village_validation_plot.py` |
+| `p1_spatial_diagnostics.png` | Moran 散布圖 + 樸素 vs cluster-robust CI 對照 | `src/viz/spatial_diag_plot.py` |
 | `p1_crossk.png` | cross-K 共位檢定 + 街廓尺度衰減 | `src/viz/crossk_plot.py` |
 
 **核心引擎**:`accessibility.py`(E2SFCA)、`mclp.py`(選點)、`densify.py`(加密)、
 `sensitivity.py`(檢定)、`calibrate_detour.py`(繞路校準)、
-`validate_taxreg.py` / `validate_taxreg_village.py`(外部驗證)、`crossk.py`(點過程)、
+`validate_taxreg.py` / `validate_taxreg_village.py`(外部驗證)、
+`spatial_diagnostics.py`(空間自相關與 cluster-robust)、`crossk.py`(點過程)、
 `capacity_sensitivity.py`(容量情境),皆於 `src/pipeline/`。

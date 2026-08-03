@@ -170,11 +170,19 @@ def assign_town(addr: pd.Series, keys: set[str]) -> pd.Series:
     return out
 
 
-def fit_nb(y: np.ndarray, X: np.ndarray | None, logpop: np.ndarray):
-    """負二項 GLM,log(人口) 為 offset。X=None 為 offset-only 虛無模型。"""
+def fit_nb(y: np.ndarray, X: np.ndarray | None, logpop: np.ndarray,
+           groups: np.ndarray | None = None):
+    """負二項 GLM,log(人口) 為 offset。X=None 為 offset-only 虛無模型。
+
+    groups 給了就改用 cluster-robust 共變異數(點估計與 llf 完全不變,只換
+    標準誤);村里級用得到,因相鄰村里殘差相關會讓預設 SE 低估。
+    """
     M = sm.add_constant(X) if X is not None else np.ones((len(y), 1))
-    return sm.GLM(y, M, family=sm.families.NegativeBinomial(alpha=1.0),
-                  offset=logpop).fit()
+    mod = sm.GLM(y, M, family=sm.families.NegativeBinomial(alpha=1.0),
+                 offset=logpop)
+    if groups is None:
+        return mod.fit()
+    return mod.fit(cov_type="cluster", cov_kwds={"groups": groups})
 
 
 def _lr(m_small, m_big, df: int = 1):
