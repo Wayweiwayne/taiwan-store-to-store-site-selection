@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台灣蝦皮店到店「白地」展店分析</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+  --ink:#2b2b2b; --muted:#7d8386; --faint:#9aa1a4; --line:#e4e6e5;
+  --bg:#ffffff; --alt:#f7f8f7; --teal:#3f7f8a; --coral:#d9765c; --na:#f0f0ee;
+  --serif:"Georgia","Times New Roman",serif;
+  --sans:"Microsoft JhengHei","PingFang TC","Noto Sans TC",-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);
+     line-height:1.9;font-size:16px;-webkit-font-smoothing:antialiased}
+h1,h2,h3{line-height:1.35;font-weight:700;letter-spacing:.01em}
+a{color:var(--teal)}
+.wrap{max-width:940px;margin:0 auto;padding:0 28px}
+.eyebrow{font-size:11.5px;letter-spacing:.22em;color:var(--faint);
+         text-transform:uppercase;font-weight:700;margin-bottom:14px}
+
+/* ── 頁首導覽 ───────────────────────────────── */
+nav{position:sticky;top:0;z-index:900;background:rgba(255,255,255,.93);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:26px;height:52px}
+nav b{font-size:14px;letter-spacing:.02em;white-space:nowrap}
+nav a{font-size:13.5px;color:var(--muted);text-decoration:none;white-space:nowrap}
+nav a:hover{color:var(--teal)}
+nav .sp{flex:1}
+
+/* ── 首屏 ───────────────────────────────────── */
+header{padding:86px 0 60px;border-bottom:1px solid var(--line)}
+header h1{font-size:41px;margin:0 0 22px;letter-spacing:-.01em}
+header .lede{font-size:19px;color:#4a4f52;max-width:760px;margin:0;line-height:1.85}
+header .lede b{color:var(--ink);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:52px;
+       background:var(--line);border:1px solid var(--line)}
+.stat{background:var(--bg);padding:20px 20px 18px}
+.stat .n{font-size:27px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.stat .k{font-size:12.5px;color:var(--muted);margin-top:3px}
+
+section{padding:64px 0}
+section+section{border-top:1px solid var(--line)}
+section h2{font-size:26px;margin:0 0 10px}
+section .sub{color:var(--muted);font-size:14.5px;margin:0 0 34px}
+p{margin:0 0 18px}
+.note{border-left:2.5px solid var(--teal);padding:4px 0 4px 22px;margin:28px 0;
+      color:#4a4f52;font-size:15.5px}
+.note b{color:var(--ink)}
+
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0 26px}
+th{text-align:left;font-weight:700;font-size:12px;letter-spacing:.11em;color:var(--faint);
+   text-transform:uppercase;padding:0 14px 11px 0;border-bottom:1px solid var(--line)}
+td{padding:13px 14px 13px 0;border-bottom:1px solid var(--line);vertical-align:top;
+   line-height:1.65}
+td:last-child,th:last-child{padding-right:0}
+.ok{color:var(--teal);font-weight:700}
+.no{color:var(--coral);font-weight:700}
+
+figure{margin:34px 0}
+figure img{width:100%;display:block;border:1px solid var(--line)}
+figcaption{font-size:13px;color:var(--muted);margin-top:11px;line-height:1.7}
+
+ul{padding-left:20px;margin:0 0 18px}
+li{margin-bottom:11px}
+li::marker{color:var(--faint)}
+
+/* ── 地圖 ───────────────────────────────────── */
+#mapsec{padding:64px 0 0}
+#mapwrap{position:relative;height:76vh;min-height:560px;margin-top:34px;
+         border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+#map{position:absolute;inset:0;background:#f4f5f4}
+.panel{position:absolute;z-index:600;background:rgba(255,255,255,.96);
+       border:1px solid var(--line);box-shadow:0 2px 14px rgba(0,0,0,.07);
+       font-size:13px;line-height:1.7}
+#ctl{top:16px;left:16px;width:214px;padding:15px 16px 13px;max-height:calc(100% - 32px);
+     overflow-y:auto}
+#ctl .grp{font-size:10.5px;letter-spacing:.15em;color:var(--faint);font-weight:700;
+          text-transform:uppercase;margin:0 0 8px}
+#ctl .grp+.grp{margin-top:0}
+#ctl hr{border:0;border-top:1px solid var(--line);margin:15px 0 13px}
+label.opt{display:flex;align-items:flex-start;gap:8px;cursor:pointer;padding:2.5px 0;
+          color:#40464a}
+label.opt:hover{color:var(--ink)}
+label.opt input{margin:6px 0 0;accent-color:var(--teal);flex:none}
+.swatch{width:11px;height:11px;flex:none;margin-top:6px;border-radius:2px}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.jump button{font:inherit;font-size:12px;padding:4px 9px;border:1px solid var(--line);
+             background:#fff;color:#40464a;cursor:pointer;border-radius:2px}
+.jump button:hover{border-color:var(--teal);color:var(--teal)}
+
+#legend{bottom:16px;left:16px;padding:12px 15px 11px;min-width:196px}
+#legend .t{font-size:12px;font-weight:700;margin-bottom:9px}
+.lrow{display:flex;align-items:center;gap:8px;font-size:12px;color:#50565a;
+      font-variant-numeric:tabular-nums}
+.lrow i{width:15px;height:11px;flex:none;border-radius:2px}
+.lbar{display:flex;height:11px;margin:2px 0 6px}
+.lbar i{flex:1}
+.lticks{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);
+        font-variant-numeric:tabular-nums}
+
+#info{top:16px;right:16px;width:236px;padding:14px 16px 13px}
+.vcard .nm{font-size:15px;font-weight:700;margin-bottom:2px}
+.vcard .cty{font-size:12px;color:var(--muted);margin-bottom:11px}
+.vcard dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px}
+.vcard dt{color:var(--muted)}
+.vcard dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.vcard .tag{display:inline-block;font-size:11.5px;padding:1.5px 8px;border-radius:2px;
+            color:#fff;margin-bottom:10px}
+#info .hint{color:var(--faint);font-size:12.5px;line-height:1.75}
+.mapnote{font-size:13px;color:var(--muted);padding:15px 0 0;line-height:1.75}
+.wheelhint{position:absolute;inset:0;z-index:700;display:flex;align-items:center;
+  justify-content:center;background:rgba(43,43,43,.34);color:#fff;font-size:16px;
+  letter-spacing:.04em;opacity:0;pointer-events:none;transition:opacity .22s}
+.wheelhint.on{opacity:1}
+
+footer{border-top:1px solid var(--line);padding:44px 0 66px;font-size:13.5px;
+       color:var(--muted)}
+footer a{text-decoration:none}
+
+/* 手機上把控制面板與圖例從地圖浮層改成地圖下方的靜態區塊——
+   窄螢幕再怎麼縮,浮層都會蓋掉一半的地圖。 */
+@media(max-width:820px){
+  header{padding:56px 0 44px}
+  header h1{font-size:29px} header .lede{font-size:16.5px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  section{padding:48px 0} section h2{font-size:22px}
+  .wrap{padding:0 20px}
+  #mapwrap{height:auto;min-height:0;display:flex;flex-direction:column}
+  #map{position:relative;inset:auto;order:1;height:54vh;min-height:330px}
+  #ctl,#legend{position:static;width:auto;max-height:none;box-shadow:none;
+    border:0;border-top:1px solid var(--line);background:var(--alt)}
+  #ctl{order:2;padding:16px 20px 14px}
+  #legend{order:3;padding:14px 20px}
+  #info{display:none}
+  table{font-size:13.5px} td,th{padding-right:10px}
+  nav a:not(.keep){display:none}
+}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <b>店到店白地分析</b>
+  <a href="#map-sec" class="keep">互動地圖</a>
+  <a href="#method">方法</a>
+  <a href="#findings">發現</a>
+  <a href="#valid">驗證</a>
+  <a href="#limits">限制</a>
+  <span class="sp"></span>
+  <a href="https://github.com/" class="keep" id="repo">原始碼 ↗</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="eyebrow">GIS · 空間分析 · 選址最佳化</div>
+  <h1>台灣蝦皮店到店「白地」展店分析</h1>
+  <p class="lede">
+    以公開資料建立村里級 <b>需求 × 可及性</b> 模型,把「白地」拆成兩種本質不同的缺口——
+    <b>有店但人均不足</b>與<b>根本沒店</b>——並各自給出量化選點方案。
+    結論以財政部稅籍超商做外部效標驗證,並針對空間自相關重估推論。
+  </p>
+  <div class="stats">
+    <div class="stat"><div class="n">7,986</div><div class="k">全台村里</div></div>
+    <div class="stat"><div class="n">3,493</div><div class="k">蝦皮店到店</div></div>
+    <div class="stat"><div class="n">14,077</div><div class="k">競爭取貨網(四大超商)</div></div>
+    <div class="stat"><div class="n">22,747</div><div class="k">稅籍超商(外部效標)</div></div>
+  </div>
+</div></header>
+
+<section id="map-sec" style="border-top:0">
+  <div class="wrap">
+    <div class="eyebrow">互動地圖</div>
+    <h2>兩種白地,長得不一樣</h2>
+    <p class="sub">切換主題可比較四個視角;滑過或點選任一村里看細節。
+      疊上門市點位後,放大到街廓層級最能看出「有店」與「沒店」的差別。</p>
+  </div>
+  <div id="mapwrap">
+    <div id="map"></div>
+    <div class="panel" id="ctl"></div>
+    <div class="panel" id="legend"></div>
+    <div class="panel" id="info"><div class="hint">滑鼠移到村里上<br>即可查看該村里的指標。</div></div>
+  </div>
+  <div class="wrap"><p class="mapnote">
+    底圖 © OpenStreetMap contributors、© CARTO。村里界圖以 TopoJSON 拓樸簡化至約 23 公尺量化精度,
+    僅供全國尺度判讀,非法定界線。
+  </p></div>
+</section>
+
+<section id="method"><div class="wrap">
+  <div class="eyebrow">方法</div>
+  <h2>為什麼「可及性低」不等於「附近沒店」</h2>
+
+  <p><b>旅行時間</b>:全國路網 routing 不可行(單一行政區即 6,609 節點 / 54 秒),
+  改在都會/郊區/鄉間三型樣本區實建 OSMnx 路網、各抽 300 對 OD 校準繞路係數:
+  走路 1.26 / 4.8 km·h⁻¹,開車 1.31 / 50.9 km·h⁻¹。</p>
+
+  <p><b>E2SFCA</b>:高斯衰減 <code>G(t) = exp(−t²/2β²)</code>,β = 6 分、截斷 15 分。
+  Step 1 求每店的供需比 <code>R_j</code>,Step 2 把鄰近門市的 <code>R_j</code> 加權回村里。
+  蝦皮與競爭網各算一版。</p>
+
+  <div class="note">
+    <b>關鍵語意</b>:E2SFCA 的「可及性低」是<b>人均</b>概念(供給 ÷ 加權人口),
+    <b>不是「附近沒店」</b>。這個區分是整份分析的樞紐,也是把白地分成兩種的理由——
+    兩者需要的解方完全相反:一個要加密,一個要拓點。
+  </div>
+
+  <table>
+    <tr><th>類型</th><th>定義</th><th>語意</th><th>解方</th></tr>
+    <tr><td><b>A 人均服務不足</b></td>
+        <td>demand 百分位 × (1 − 蝦皮人均可及百分位),僅限 15 分內有店者</td>
+        <td>有店,但每人分到的服務不足</td><td>加密(densification)</td></tr>
+    <tr><td><b>B 絕對覆蓋不足</b></td>
+        <td>demand 百分位 × 最近蝦皮行車時間百分位</td>
+        <td>附近真的沒店</td><td>拓點(footprint)</td></tr>
+  </table>
+
+  <p><b>選點</b>:白地 B 用 MCLP(貪婪 + PuLP/CBC 精確 MILP 對照);白地 A 用加密試算——
+  利用 E2SFCA 的 <code>R_j</code> 只取決於該店自身集水區人口這點,新增一店的貢獻
+  <code>ΔAᵢ = R_k·W_ik</code> 是<b>解析可加</b>的,不必重跑 E2SFCA。</p>
+</div></section>
+
+<section id="findings"><div class="wrap">
+  <div class="eyebrow">主要發現</div>
+  <h2>該加密的地方,和該拓點的地方</h2>
+
+  <ul>
+    <li><b>市場型態三分</b>:蝦皮已覆蓋 3,855 / 競爭已佔·高優先 578 / 純未服務 3,275 村里。</li>
+    <li><b>林口、龜山重劃區是最強白地</b>:人口高、需求高,蝦皮有店但只有競爭網的兩成
+        (林口 21:80、龜山 33:163)。</li>
+    <li><b>MCLP 前 30 點覆蓋 55% 未服務人口</b>,貪婪解與 CBC 精確解在 p=30 完全一致(皆 354k)。
+        金門三點的 union 覆蓋 137.1k,即該縣 137.7k 未服務人口的 <b>99.6%</b>。</li>
+    <li><b>加密邊際遞減明顯</b>:前 ~50 點削減 66% 人均缺口,
+        但要把擁擠新市鎮完全拉到全台中位需 ~120–190 點。</li>
+  </ul>
+
+  <figure>
+    <img src="../progress_reports/figures/whitespace_two_lens.png" alt="兩類白地對照">
+    <figcaption>兩類白地並排:左為人均服務不足(集中在都會外圍新市鎮),
+      右為絕對覆蓋不足(集中在離島與農業縣)。同一份資料、兩種問法,答案完全不同。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../progress_reports/figures/mclp_sites.png" alt="MCLP 30 點選址與邊際曲線">
+    <figcaption>MCLP 拓點:30 點覆蓋 55% 未服務人口,邊際報酬在約第 20 點後明顯轉平。</figcaption>
+  </figure>
+
+  <div class="note">
+    兩者<b>互補而非替代</b>:MCLP 以少點覆蓋大量現未服務人口,適合搶佔空白;
+    加密守住高需求新市鎮的市佔,適合防守。
+  </div>
+</div></section>
+
+<section id="valid"><div class="wrap">
+  <div class="eyebrow">驗證與穩健性(Phase 1)</div>
+  <h2>用五個可證偽的檢定去打模型最脆弱的地方</h2>
+  <p class="sub">其中一項未通過,結果照寫。</p>
+
+  <table>
+    <tr><th style="width:27%">問的問題</th><th style="width:34%">方法</th><th>結果</th></tr>
+    <tr><td>demand_score 有外部效度嗎?</td>
+        <td>22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset)</td>
+        <td><span class="ok">stock 通過</span>(ρ=+0.62, p=1.1e-08)、
+            <span class="no">flow 未通過</span>(p=0.44)</td></tr>
+    <tr><td>上一格會不會只是尺度太粗?</td>
+        <td>22,439 筆定位後,同一組檢定推到 7,708 村里(分析原生尺度)</td>
+        <td><b>不是</b>:stock 更強(χ² 32.6 → 210.0,樸素 SE)、flow 仍虛無(p=0.32)</td></tr>
+    <tr><td>把村里當獨立觀測,罰得多重?</td>
+        <td>Moran's I 排列檢定(KNN k=8)+ 鄉鎮層 cluster-robust SE</td>
+        <td>殘差確有空間相依,<b>SE 膨脹 2.2×</b>;但結論不翻盤(p = 4.2e-14)</td></tr>
+    <tr><td>蝦皮是否貼著競爭網開?</td>
+        <td>cross-K,虛無 = 人口加權隨機(非 CSR),199 次模擬</td>
+        <td>全 12 個半徑顯著<b>共位</b>;超額 250 m 1.79× → 10 km 1.12×</td></tr>
+    <tr><td>門市容量不等價會翻盤嗎?</td>
+        <td>E2SFCA 相對供給權重 0.6–1.2 掃描</td>
+        <td><b>不會</b>;ρ ≥ 0.987、Top-50 重疊 ≥ 90%</td></tr>
+  </table>
+
+  <div class="note">
+    <b>flow 未通過是有意義的結果,不是失敗</b>:demand_score 抓得到需求<b>存量</b>在哪,
+    卻不預測業者的短期展店<b>流量</b>。故本專案的白地清單是<b>規範性建議</b>(該往哪開),
+    不是對產業行為的描述(業者實際往哪開)——<b>兩者的差距正是機會所在</b>。
+  </div>
+
+  <figure>
+    <img src="../progress_reports/figures/p1_village_validation.png" alt="村里級外部驗證">
+    <figcaption>村里級係數森林圖。交叉佐證:稅籍檔獨立指出林口區需求全國第 2、
+      每萬人在營超商僅 5.7 家(全國中位 7.1),村里級更懸殊(17 村里每萬人 2.70,中位 6.29)。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../progress_reports/figures/p1_spatial_diagnostics.png" alt="空間自相關診斷">
+    <figcaption>上面的檢定把 7,708 個村里當成彼此獨立的觀測,但相鄰村里殘差相關會讓標準誤低估。
+      改用鄉鎮層 cluster-robust 後 SE 膨脹 2.2 倍,誠實的 p 是 4.2e-14 而非 1.4e-47——
+      但點估計不動、z 仍有 7.6,<b>結論不翻盤</b>。左圖同時把「白地連片」從肉眼印象
+      變成可讀的統計量(Moran's I = 0.65)。</figcaption>
+  </figure>
+</div></section>
+
+<section id="limits"><div class="wrap">
+  <div class="eyebrow">限制與用詞紀律</div>
+  <h2>這份分析不宣稱什麼</h2>
+
+  <p>本專案<b>無</b>營收、包裹量、租金、失敗率資料,因此刻意不做兩種宣稱:</p>
+  <ul>
+    <li>不寫「ROI 最高」,只寫「高優先機會區」。真正的 risk-adjusted ROI 需要存活率與成本資料。</li>
+    <li>「競爭密度高 = 需求已驗證」是<b>待檢驗假說</b>,不是結論。cross-K 只證實了假說的
+        <b>空間前提</b>(蝦皮確實比人口虛無更貼近競爭門市,且是街廓尺度),
+        但共位無法區辨「需求已驗證」「共同追逐同一批街廓」「直接模仿選址」三種解釋。</li>
+  </ul>
+
+  <p>其他已知限制:</p>
+  <ul>
+    <li><b>旅行時間為近似</b>:直線距離 × 校準繞路係數,非實際 routing。
+        離島「最近店時間」含跨海代理距離,僅供相對排序。</li>
+    <li><b>供給端未計容量</b>:E2SFCA 令 <code>S_j = 1</code>。已做情境檢定(排序不翻盤),
+        但不等於有真實容量資料。</li>
+    <li><b>只有一個截面</b>:現存門市是存活至今的 stock,無進退場歷史,故存在存活者偏誤,
+        也無法回答「開了能不能活下來」。</li>
+    <li><b>空間相依只修了推論、沒修模型</b>:已改報 cluster-robust SE,
+        但未改配適 SAR/SEM/CAR——那會移動點估計本身。</li>
+    <li><b>MCLP 輸出應解讀為優先區位而非門市地址</b>:村里層級選擇對半徑敏感
+        (Jaccard 低至 0.05),但縣市層級 Jaccard 0.80–1.00。</li>
+  </ul>
+</div></section>
+
+<footer><div class="wrap">
+  公開資料來源:內政部社會經濟資料服務平台、財政部財政資訊中心、
+  各超商官方 API、內政部 TGOS 地址比對服務。<br>
+  完整方法、資料溯源與逐項檢定見專案的 <code>progress_reports/</code> 與 <code>docs/</code>。
+</div></footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const DATA = /*__DATA__*/;
+
+/* ── TopoJSON 解碼 ────────────────────────────────────────────────
+   量化後的 arcs 是差分編碼的整數;還原成經緯度後組回 GeoJSON 幾何。
+   自己解掉這 30 行,就不必再多掛一個 topojson-client CDN。 */
+function decodeTopo(topo){
+  const [sx,sy] = topo.transform.scale, [tx,ty] = topo.transform.translate;
+  const arcs = topo.arcs.map(arc=>{
+    let x=0, y=0;
+    return arc.map(d=>{ x+=d[0]; y+=d[1]; return [x*sx+tx, y*sy+ty]; });
+  });
+  const ring = idxs=>{
+    const out=[];
+    for(const i of idxs){
+      const a = i<0 ? arcs[~i].slice().reverse() : arcs[i];
+      // 相鄰 arc 共用端點,除第一段外要去頭,否則會有重複點
+      for(let j = out.length ? 1 : 0; j<a.length; j++) out.push(a[j]);
+    }
+    return out;
+  };
+  const objs = topo.objects[Object.keys(topo.objects)[0]].geometries;
+  return objs.map(g=>
+    g.type==='Polygon'      ? {type:'Polygon', coordinates:g.arcs.map(ring)} :
+    g.type==='MultiPolygon' ? {type:'MultiPolygon', coordinates:g.arcs.map(p=>p.map(ring))} :
+    null);
+}
+
+/* ── 色階 ────────────────────────────────────────────────────────
+   白地走暖色(機會/缺口),可及性走藍階(供給),兩者語意不同故不共用色相。 */
+const WARM = ['#f2e7da','#e8d2b6','#dcb693','#cb9573','#b8735a','#9e5344'];
+const BLUE = ['#e6eff8','#c8dcee','#a3c3e2','#7aa5cf','#4f80b8','#2a5c97'];
+// 純未服務原本用米色,但和 CartoDB 底圖的陸地色幾乎同色,會被誤讀成「沒有資料的空地」,
+// 故改用低彩度鼠尾草綠,和藍(已覆蓋)、珊瑚(高優先)構成三個一眼可分的類別。
+const MT_COLOR = ['#93b7ce','#d9765c','#9dae97'];
+const NA = '#f0f0ee';
+
+const THEMES = {
+  wsa:{label:'白地 B 絕對覆蓋不足', ramp:WARM, key:'wsa',
+       hint:'附近真的沒店 · 顏色越深越該拓點'},
+  wsp:{label:'白地 A 人均服務不足', ramp:WARM, key:'wsp',
+       hint:'有店但每人分到的不足 · 顏色越深越該加密'},
+  mt: {label:'市場型態三分', cat:true, key:'mt', hint:'蝦皮 / 競爭 / 皆無 的佔位狀態'},
+  apct:{label:'蝦皮人均可及百分位', ramp:BLUE, key:'apct',
+        hint:'E2SFCA 可及性的全國排名 · 越深越充足'},
+};
+
+const V = DATA.vil;
+const N = V.name.length;
+
+// 排名(在 tooltip 裡把「0.42」變成「全國第 137 名」,數字才有意義)
+const RANK = {};
+for(const k of ['wsa','wsp']){
+  const idx = [...Array(N).keys()].filter(i=>V[k][i]!=null)
+                .sort((a,b)=>V[k][b]-V[k][a]);
+  const r = new Array(N).fill(null);
+  idx.forEach((i,j)=>r[i]=j+1);
+  RANK[k] = {rank:r, total:idx.length};
+}
+
+function binOf(val, edges){
+  if(val==null) return -1;
+  let i=0; while(i<edges.length && val>edges[i]) i++;
+  return i;
+}
+function colorOf(i, th){
+  if(th.cat) return V.mt[i]<0 ? NA : MT_COLOR[V.mt[i]];
+  const b = binOf(V[th.key][i], V.bins[th.key]);
+  return b<0 ? NA : th.ramp[b];
+}
+
+/* ── 地圖 ─────────────────────────────────────────────────────── */
+const map = L.map('map',{preferCanvas:true, zoomControl:false, attributionControl:false,
+                        minZoom:6, maxZoom:16, zoomSnap:.25, zoomDelta:.5});
+// 桌機把金門(118.2°E)一併框進來;手機螢幕窄,硬要框金門會讓本島縮到看不清,
+// 故只框本島+澎湖,金門交給「快速前往」按鈕。
+const home = ()=> innerWidth < 820 ? [[21.85,119.30],[25.42,122.05]]
+                                   : [[21.85,118.10],[25.45,122.05]];
+map.fitBounds(home(), {padding:[14,14]});
+L.control.zoom({position:'bottomright'}).addTo(map);
+
+/* 地圖是滿版的,若讓它吃掉滾輪,使用者往下讀文章時會被迫縮放地圖。
+   改成 Ctrl/⌘ + 滾輪才縮放,直接滾動則放行給頁面並提示一次。 */
+map.scrollWheelZoom.disable();
+const hint = L.DomUtil.create('div','wheelhint', map.getContainer());
+hint.textContent = '按住 Ctrl(Mac 為 ⌘)捲動即可縮放地圖';
+let hintT;
+map.getContainer().addEventListener('wheel', e=>{
+  const zoomKey = e.ctrlKey || e.metaKey;
+  if(zoomKey !== map.scrollWheelZoom.enabled())
+    zoomKey ? map.scrollWheelZoom.enable() : map.scrollWheelZoom.disable();
+  if(zoomKey) return;
+  hint.classList.add('on');
+  clearTimeout(hintT);
+  hintT = setTimeout(()=>hint.classList.remove('on'), 1100);
+}, {passive:true});
+
+const TILE = 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png';
+L.tileLayer(TILE,{subdomains:'abcd', maxZoom:16, opacity:.85}).addTo(map);
+
+// 地名標籤獨立一層並置於面量圖之上,否則深色村里會把地名蓋掉
+map.createPane('labels');
+map.getPane('labels').style.zIndex = 640;
+map.getPane('labels').style.pointerEvents = 'none';
+L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+            {subdomains:'abcd', maxZoom:16, pane:'labels', opacity:.72}).addTo(map);
+
+const geoms = decodeTopo(DATA.topo);
+const features = geoms.map((g,i)=>({type:'Feature', id:i, geometry:g, properties:{i}}));
+
+let theme = THEMES.wsa;
+const style = f=>({fillColor:colorOf(f.properties.i, theme), fillOpacity:.72,
+                   color:'#ffffff', weight:.35, opacity:.55});
+
+const villages = L.geoJSON({type:'FeatureCollection', features:features.filter(f=>f.geometry)},
+  {style, renderer:L.canvas({padding:.4})}).addTo(map);
+
+let hoverLayer = null;
+villages.eachLayer(l=>{
+  l.on('mouseover', ()=>{ hoverLayer=l; l.setStyle({weight:1.8, color:'#2b2b2b', opacity:1});
+                          l.bringToFront(); showInfo(l.feature.properties.i); });
+  l.on('mouseout',  ()=>{ villages.resetStyle(l); if(hoverLayer===l) hoverLayer=null; });
+  // 手機沒有 hover,右上資訊面板也被收起,故點擊時用 popup 補上同一份內容
+  l.on('click', e=>L.popup({className:'vpop', maxWidth:260, autoPan:false})
+        .setLatLng(e.latlng).setContent(buildInfo(l.feature.properties.i)).openOn(map));
+});
+
+/* ── 點圖層 ───────────────────────────────────────────────────── */
+const ptPane = map.createPane('pts'); ptPane.style.zIndex = 645;
+const ptRenderer = L.canvas({pane:'pts', padding:.3});
+
+function dots(arr, opt){
+  return L.layerGroup(arr.map(p=>L.circleMarker([p[1],p[0]],
+    Object.assign({renderer:ptRenderer, interactive:false}, opt))));
+}
+/* 門市點要壓在四種面量圖上都看得見,故蝦皮走「白心紅圈」——不管底下是暖色白地
+   還是藍色已覆蓋都不會被吃掉;競爭網則刻意畫得安靜,只當作密度紋理。 */
+const layers = {
+  shopee: dots(DATA.shopee, {radius:3.2, fillColor:'#fff', fillOpacity:.95,
+                             color:'#a8322a', weight:1.4, opacity:.95}),
+  cvs:    dots(DATA.cvs,    {radius:2.1, fillColor:'#3f4d54', fillOpacity:.62,
+                             stroke:false}),
+};
+
+function pins(arr, color){
+  return L.layerGroup(arr.map(s=>L.circleMarker([s.lat,s.lon],
+    {radius:6.5, fillColor:color, fillOpacity:.95, color:'#fff', weight:1.6,
+     pane:'pts'}).bindTooltip(
+       `<b>第 ${s.r} 點</b> ${s.n}<br>人口 ${s.p.toLocaleString()}`,
+       {direction:'top', className:'tt'})));
+}
+layers.mclp = pins(DATA.mclp, '#3f7f8a');
+layers.densify = pins(DATA.densify, '#8b5e83');
+
+// 門市點在全國尺度會糊成一團,故只在放大後才有意義 —— 預設關閉並提示
+const OVERLAYS = [
+  ['shopee','蝦皮店到店 3,493','#a8322a'],
+  ['cvs','競爭取貨網 14,077','#46545b'],
+  ['mclp','MCLP 拓點 30','#3f7f8a'],
+  ['densify','加密前 50 點','#8b5e83'],
+];
+
+/* ── 控制面板 ─────────────────────────────────────────────────── */
+const JUMPS = [['全台',null,null], ['林口·龜山',[25.06,121.36],12],
+               ['金門',[24.44,118.35],11], ['澎湖',[23.57,119.58],11],
+               ['台南·雲嘉',[23.35,120.35],9]];
+
+document.getElementById('ctl').innerHTML =
+  `<div class="grp">底圖主題</div>` +
+  Object.entries(THEMES).map(([k,t])=>
+    `<label class="opt"><input type="radio" name="th" value="${k}"
+      ${t===theme?'checked':''}><span>${t.label}</span></label>`).join('') +
+  `<hr><div class="grp">疊加圖層</div>` +
+  OVERLAYS.map(([k,label,c])=>
+    `<label class="opt"><input type="checkbox" data-ov="${k}">
+      <span class="swatch" style="background:${c}"></span><span>${label}</span></label>`).join('') +
+  `<hr><div class="grp">快速前往</div><div class="jump">` +
+  JUMPS.map((j,i)=>`<button data-j="${i}">${j[0]}</button>`).join('') + `</div>`;
+
+document.querySelectorAll('#ctl input[name=th]').forEach(el=>
+  el.onchange = ()=>{ theme = THEMES[el.value]; villages.setStyle(style); drawLegend(); });
+document.querySelectorAll('#ctl input[data-ov]').forEach(el=>
+  el.onchange = ()=>{ const L_ = layers[el.dataset.ov];
+                      el.checked ? L_.addTo(map) : map.removeLayer(L_); });
+document.querySelectorAll('#ctl button[data-j]').forEach(el=>
+  el.onclick = ()=>{ const j = JUMPS[+el.dataset.j];
+                     j[1] ? map.flyTo(j[1], j[2], {duration:.9})
+                          : map.flyToBounds(home(), {padding:[14,14], duration:.9}); });
+
+/* ── 圖例 ─────────────────────────────────────────────────────── */
+function drawLegend(){
+  const el = document.getElementById('legend');
+  if(theme.cat){
+    el.innerHTML = `<div class="t">${theme.label}</div>` +
+      V.market_types.map((m,i)=>
+        `<div class="lrow"><i style="background:${MT_COLOR[i]}"></i>${m}</div>`).join('') +
+      `<div class="lrow"><i style="background:${NA}"></i>未納入分析</div>`;
+  } else {
+    const e = V.bins[theme.key], fmt = v=>theme.key==='apct'?v.toFixed(0):v.toFixed(2);
+    el.innerHTML = `<div class="t">${theme.label}</div>` +
+      `<div class="lbar">${theme.ramp.map(c=>`<i style="background:${c}"></i>`).join('')}</div>` +
+      `<div class="lticks"><span>低</span>${e.map(v=>`<span>${fmt(v)}</span>`).join('')}<span>高</span></div>` +
+      `<div class="lrow" style="margin-top:8px"><i style="background:${NA}"></i>無資料</div>`;
+  }
+  el.innerHTML += `<div style="font-size:11.5px;color:var(--faint);margin-top:8px;
+                    line-height:1.6">${theme.hint}</div>`;
+}
+drawLegend();
+
+/* ── 資訊面板 ─────────────────────────────────────────────────── */
+function buildInfo(i){
+  const mt = V.mt[i];
+  const row = (k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+  const pct = (key,label)=>{
+    const v = V[key][i];
+    if(v==null) return row(label,'—');
+    return row(label, `${v.toFixed(2)} <span style="color:var(--faint)">
+      (第 ${RANK[key].rank[i]} / ${RANK[key].total.toLocaleString()})</span>`);
+  };
+  return `<div class="vcard"><div class="nm">${V.name[i]}</div>` +
+    `<div class="cty">${V.counties[V.county[i]] || ''}</div>` +
+    (mt<0 ? `<div class="tag" style="background:#b8bcbd">未納入分析</div>`
+          : `<div class="tag" style="background:${MT_COLOR[mt]}">${V.market_types[mt]}</div>`) +
+    `<dl>` +
+      row('人口', V.pop[i].toLocaleString()) +
+      pct('wsp','白地 A 人均') +
+      pct('wsa','白地 B 絕對') +
+      row('蝦皮可及百分位', V.apct[i]==null?'—':V.apct[i].toFixed(0)) +
+      row('最近蝦皮', V.near[i]==null?'—':`${V.near[i]} 分`) +
+      row('15 分內門市', V.n15[i]) +
+    `</dl></div>`;
+}
+const showInfo = i => document.getElementById('info').innerHTML = buildInfo(i);
+
+/* 縮放到街廓層級時自動打開蝦皮點,否則使用者看不到「白地裡真的沒店」 */
+let autoDone = false;
+map.on('zoomend', ()=>{
+  if(autoDone || map.getZoom() < 12) return;
+  autoDone = true;
+  const box = document.querySelector('#ctl input[data-ov=shopee]');
+  if(!box.checked){ box.checked = true; layers.shopee.addTo(map); }
+});
+
+// 原始碼連結:若之後放上 GitHub Pages,由網址推回 repo
+(function(){
+  const m = location.hostname.match(/^([\w-]+)\.github\.io$/);
+  const a = document.getElementById('repo');
+  if(m) a.href = `https://github.com/${m[1]}/${location.pathname.split('/')[1] || ''}`;
+  else a.style.display = 'none';
+})();
+</script>
+<style>
+.leaflet-tooltip.tt{font-family:var(--sans);font-size:12.5px;border:1px solid var(--line);
+  box-shadow:0 2px 10px rgba(0,0,0,.08);color:var(--ink);border-radius:2px;padding:6px 9px}
+.leaflet-container{font-family:var(--sans);background:#f4f5f4}
+.vpop .leaflet-popup-content-wrapper{border-radius:2px;box-shadow:0 3px 16px rgba(0,0,0,.14)}
+.vpop .leaflet-popup-content{margin:14px 16px;font-family:var(--sans);color:var(--ink)}
+</style>
+</body>
+</html>

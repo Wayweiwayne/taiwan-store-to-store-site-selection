@@ -5,6 +5,9 @@
 
 ![兩類白地](progress_reports/figures/whitespace_two_lens.png)
 
+> **[▸ 互動版報告(單檔 HTML,可直接開啟)](web/index.html)** —— 7,986 村里的面量圖可切換四個主題、
+> 疊上 17,570 個門市點位與選點結果,滑過任一村里即顯示其白地分數與全國排名。
+
 ---
 
 ## 一句話結論
@@ -168,6 +171,9 @@ python src/pipeline/capacity_sensitivity.py
 
 # 出圖
 python src/viz/corr_network.py   # 其餘 src/viz/*.py 同
+
+# 互動報告(把村里界圖壓成 TopoJSON 後內嵌成單檔 HTML,約需一分鐘)
+python src/viz/build_web.py      # → web/index.html
 ```
 
 Windows 下請設 `PYTHONUTF8=1`。
@@ -179,6 +185,8 @@ README.md              專案門面(本檔)
 requirements.txt
 src/pipeline/          資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度、外部驗證
 src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)
+                       build_web.py + report_template.html → 互動報告
+web/index.html         互動報告成品(資料內嵌,雙擊即可開啟)
 progress_reports/      總報告 REPORT.md + 分項 W1/W2/W3 + P1 驗證報告 + figures/
 progress_reports/audit/  資料稽核腳本與逐列佐證檔(報告數字的原始依據)
 docs/DATA_SOURCES.md   資料溯源、端點、新鮮度與已知缺口
