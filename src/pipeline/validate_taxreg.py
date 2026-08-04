@@ -7,19 +7,23 @@
 
   「超商業者用真金白銀開店的地方,是不是我的模型認為需求高的地方?」
 
-兩個效標:
-  stock  全部在營超商家數(2026-07 快照)
-  flow   民國 110–115 年新設(且存活至今)家數 —— 較嚴,測的是近期展店決策
+財政部把稅籍登記拆成三個檔,本專案三個都用:
+
+  BGMOPEN1.csv   營業中          → stock、flow 效標
+  BGMOPEN1Y.csv  停業以外之非營業中 → closure(已歇業/註銷)效標
+  BGMOPEN1X.csv  停業(暫停營業)   → 僅供對照,家數極少
+
+三個效標:
+  stock    在營超商家數 —— 測「業者現在把店開在哪」
+  flow     民國 110 年後新設且仍在營 —— 較嚴,測近期展店決策
+  closure  歷來已歇業家數 —— 測「哪裡開了會收掉」,兼作白地成因判讀
 
 模型:負二項 GLM,`log(人口)` 為 offset(店數本就隨人口等比例成長,
 必須先扣掉才能看 demand_score 有沒有**額外**解釋力)。
 以巢狀模型 LR 檢定比較 offset-only vs offset + demand_score。
 
-⚠ 存活者偏誤:稅籍檔僅有設立日期、無歇業日期,單一快照只看得到活到今天的店。
-   故 flow 實為「新設且存活」,非「新設」。方向上會低估高汰換率地區的展店活躍度。
-
-輸出 data/processed/taxreg_town_validation.csv。
-`--tgos` 另產村里級所需的 TGOS 批次地址上傳檔(見 `prepare_tgos_upload`)。
+⚠ 三個檔都只有設立日期、沒有歇業日期(停業檔例外,有停業日期)。
+   故 flow 實為「新設**且存活**」;歇業檔是歷年累積、無法切期別。
 """
 from __future__ import annotations
 
@@ -35,12 +39,19 @@ from config import INTERIM, PROCESSED, RAW
 from geocode_ok import _read_result, clean_addr, to_wgs84
 
 CVS_INDUSTRY = {"471111", "471112", "471113", "471114"}   # 超商/便利商店
-TAXREG_RAW = RAW / "BGMOPEN1Y.csv"
-TAXREG_CVS = INTERIM / "cvs_taxreg_2607.csv"
-TAXREG_IDMAP = INTERIM / "taxreg_tgos_idmap.csv"
-# TGOS 結果檔放這裡。**不可與 OK mart 的結果檔混放**:兩者的 id 都從 1 起算,
-# 混在一起會靜默撞號、把 OK mart 的座標接到稅籍店上。
-TGOS_DIR = RAW / "taxreg_tgos"
+# 每個 kind 一組(原始檔, 中繼快取, 說明)。
+# 三個檔的營業狀態互斥,合起來才是「歷來登記過的超商」全集。
+KINDS = {
+    "open":   ("BGMOPEN1.csv",  "cvs_taxreg_open.csv",   "營業中"),
+    "closed": ("BGMOPEN1Y.csv", "cvs_taxreg_2607.csv",   "非營業中(已歇業/註銷)"),
+    "susp":   ("BGMOPEN1X.csv", "cvs_taxreg_susp.csv",   "停業"),
+}
+# TGOS 結果檔一個 kind 一個資料夾。**不可與 OK mart 或彼此混放**:
+# 各檔的 id 都從 1 起算,混在一起會靜默撞號、把座標接到別家店上。
+TGOS = {
+    "closed": (RAW / "taxreg_tgos", INTERIM / "taxreg_tgos_idmap.csv"),
+    "open":   (RAW / "taxreg_open_tgos", INTERIM / "taxreg_open_tgos_idmap.csv"),
+}
 FLOW_FROM_ROC = 110          # 民國年;110 = 2021
 # TGOS 批次比對有**每日 1 萬筆**上限(超額的整批只會回
 # 「已超過比對筆數限制:每日 1萬 筆」且無座標)。故一天只產一檔、留 200 筆餘裕。
@@ -58,30 +69,32 @@ def _norm(s: pd.Series) -> pd.Series:
              .str.replace(r"[\s\u3000]", "", regex=True))
 
 
-def extract_cvs_from_taxreg() -> pd.DataFrame:
-    """從 359MB 全國稅籍檔篩出超商;已篩過則直接讀中繼檔。"""
-    if TAXREG_CVS.exists():
-        return pd.read_csv(TAXREG_CVS, dtype=str)
-    cols = ["營業地址", "統一編號", "營業人名稱", "設立日期", "組織別名稱",
-            "行業代號", "行業代號1", "行業代號2", "行業代號3"]
+def extract_cvs_from_taxreg(kind: str = "open") -> pd.DataFrame:
+    """從數百 MB 的全國稅籍檔篩出超商;已篩過則直接讀中繼檔。"""
+    raw_name, cache_name, _ = KINDS[kind]
+    cache = INTERIM / cache_name
+    if cache.exists():
+        return pd.read_csv(cache, dtype=str)
+    code_cols = ["行業代號", "行業代號1", "行業代號2", "行業代號3"]
+    cols = ["營業地址", "統一編號", "營業人名稱", "設立日期", "組織別名稱"] + code_cols
     chunks = []
-    for ch in pd.read_csv(TAXREG_RAW, dtype=str, chunksize=200_000, usecols=cols):
-        code_cols = ["行業代號", "行業代號1", "行業代號2", "行業代號3"]
-        hit = ch[code_cols].isin(CVS_INDUSTRY).any(axis=1)
-        chunks.append(ch[hit])
+    for ch in pd.read_csv(RAW / raw_name, dtype=str, chunksize=200_000,
+                          usecols=cols):
+        chunks.append(ch[ch[code_cols].isin(CVS_INDUSTRY).any(axis=1)])
     out = pd.concat(chunks, ignore_index=True)
-    out.to_csv(TAXREG_CVS, index=False, encoding="utf-8-sig")
+    out.to_csv(cache, index=False, encoding="utf-8-sig")
     return out
 
 
-def load_tgos_results() -> pd.DataFrame:
-    """回收 TGOS_DIR 下所有結果檔:展開多筆候選、剔除配額錯誤、每 id 取最佳候選。
+def load_tgos_results(kind: str = "closed") -> pd.DataFrame:
+    """回收該 kind 的 TGOS 結果檔:展開多筆候選、剔除配額錯誤、每 id 取最佳候選。
 
     超過每日 1 萬筆上限的批次**仍會回傳一個看似正常的結果檔**,只是
     Response_Address 是「已超過比對筆數限制…」且無座標。不濾掉的話這些 id
     會被當成「已處理」而永遠不再重送。
     """
-    files = sorted(TGOS_DIR.glob("*.csv")) if TGOS_DIR.exists() else []
+    tgos_dir, _ = TGOS[kind]
+    files = sorted(tgos_dir.glob("*.csv")) if tgos_dir.exists() else []
     if not files:
         return pd.DataFrame(columns=["id", "Address", "Response_Address",
                                      "lon", "lat", "score"])
@@ -97,8 +110,8 @@ def load_tgos_results() -> pd.DataFrame:
     return res[["id", "Address", "Response_Address", "lon", "lat", "score"]]
 
 
-def prepare_tgos_upload() -> None:
-    """產生稅籍地址的 TGOS 批次上傳檔,供日後把驗證從鄉鎮級推進到村里級。
+def prepare_tgos_upload(kind: str = "open") -> None:
+    """產生稅籍地址的 TGOS 批次上傳檔,供把驗證從鄉鎮級推進到村里級。
 
     鄉鎮級只有 368 個觀測、且鄉鎮遠大於門市集水區,對選點結論的解析度不足。
     村里級需要每筆稅籍地址的座標,而稅籍檔只有地址 → 走與 OK mart 同一條
@@ -106,31 +119,33 @@ def prepare_tgos_upload() -> None:
 
     可重複執行:已定位的 id 會被略過,只產出還缺的批次,以配合每日筆數上限。
     """
-    tax = extract_cvs_from_taxreg().reset_index(drop=True)
+    tgos_dir, idmap = TGOS[kind]
+    prefix = f"taxreg_{kind}_tgos_upload"
+    tax = extract_cvs_from_taxreg(kind).reset_index(drop=True)
     tax.insert(0, "id", range(1, len(tax) + 1))
     tax[["id", "統一編號", "營業人名稱", "營業地址", "設立日期"]].to_csv(
-        TAXREG_IDMAP, index=False, encoding="utf-8-sig")
+        idmap, index=False, encoding="utf-8-sig")
 
-    done = load_tgos_results()
+    done = load_tgos_results(kind)
     up = pd.DataFrame({"id": tax["id"],
                        "Address": tax["營業地址"].map(clean_addr),
                        "Response_Address": "", "Response_X": "", "Response_Y": ""})
     up = up[~up["id"].isin(set(done["id"]))]
     exact = int((done["score"] == 2).sum()) if len(done) else 0
-    print(f"稅籍 {len(tax):,} 筆:已定位 {len(done):,}"
+    print(f"[{KINDS[kind][2]}] 稅籍 {len(tax):,} 筆:已定位 {len(done):,}"
           f"(門牌完全一致 {exact:,}),待送 {len(up):,}")
 
-    for p in sorted(INTERIM.glob("taxreg_tgos_upload_*.csv")):
+    for p in sorted(INTERIM.glob(f"{prefix}_*.csv")):
         p.unlink()          # 留著舊批次檔會讓人把已定位的 id 再送一次、白白吃掉配額
     if not len(up):
         print("全部已定位,無需再送。")
         return
     # 只產「下一批」一個檔:配額是每日制,一次給多檔只會讓超額的批次整批作廢。
     ch = up.iloc[:TGOS_CHUNK]
-    p = INTERIM / f"taxreg_tgos_upload_{ch['id'].iat[0]:05d}_{ch['id'].iat[-1]:05d}.csv"
+    p = INTERIM / f"{prefix}_{ch['id'].iat[0]:05d}_{ch['id'].iat[-1]:05d}.csv"
     ch.to_csv(p, index=False, encoding="utf-8-sig")
     print(f"[written] {p} ({len(ch):,} 筆)")
-    print(f"→ 上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 {TGOS_DIR},"
+    print(f"→ 上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 {tgos_dir},"
           f"再跑一次本指令取得下一批(還剩 {len(up) - len(ch):,} 筆)")
 
 
@@ -220,35 +235,77 @@ def report(name: str, y: np.ndarray, z: np.ndarray, logpop: np.ndarray,
     return row
 
 
-def main():
-    tax = extract_cvs_from_taxreg()
-    town = town_panel()
-    keys = set(town["key"])
+def report_closure_rate(n_closed: np.ndarray, n_open: np.ndarray,
+                        z: np.ndarray) -> dict:
+    """歇業率 ~ demand_score:二項 GLM(logit),分母為歷來登記過的店數。
 
+    這一項與 stock/flow 問的不是同一件事。stock 問「業者開在哪」,
+    歇業率問「開了以後收不收得掉」——需求高的地方若歇業率同時較低,
+    才能說 demand_score 抓到的是可持續的需求,而不只是熱鬧。
+    """
+    n_ever = n_closed + n_open
+    ok = n_ever > 0
+    endog = np.column_stack([n_closed[ok], n_open[ok]])
+    fam = sm.families.Binomial()
+    m0 = sm.GLM(endog, np.ones((ok.sum(), 1)), family=fam).fit()
+    m1 = sm.GLM(endog, sm.add_constant(z[ok].reshape(-1, 1)), family=fam).fit()
+    chi2, p = _lr(m0, m1)
+    rate = n_closed[ok] / n_ever[ok]
+    rho, prho = stats.spearmanr(z[ok], rate)
+    print("\n=== closure rate:歷來歇業 / 歷來登記 ===")
+    print(f"  {ok.sum():,} 個鄉鎮有登記紀錄;歇業率中位 {np.median(rate):.3f}")
+    print(f"  [M1] logit(歇業率) ~ demand   β = {m1.params[1]:+.4f}"
+          f"  (OR {np.exp(m1.params[1]):.3f}/SD)  LR χ²={chi2:.1f}, p={p:.3g}")
+    print(f"       Spearman(demand, 歇業率) ρ = {rho:+.3f}(p = {prho:.3g})")
+    return {"criterion": "closure_rate:歷來歇業/歷來登記", "total": float(n_closed.sum()),
+            "m1_beta_demand": float(m1.params[1]), "m1_lr_chi2": float(chi2),
+            "m1_lr_p": float(p), "spearman_rho": float(rho),
+            "spearman_p": float(prho), "aic_null": float(m0.aic),
+            "aic_m1": float(m1.aic)}
+
+
+def prep_kind(kind: str, keys: set[str]) -> pd.DataFrame:
+    """讀某一狀態的稅籍超商,接上鄉鎮、解析設立年、正規化地址。"""
+    tax = extract_cvs_from_taxreg(kind)
     tax["key"] = assign_town(tax["營業地址"], keys)
-    matched = tax["key"].notna()
-    print(f"稅籍超商 {len(tax):,} 筆,鄉鎮比對成功 {matched.sum():,} "
-          f"({matched.mean():.1%})")
-
-    tax = tax[matched].copy()
+    m = tax["key"].notna()
+    print(f"[{KINDS[kind][2]}] 超商 {len(tax):,} 筆,"
+          f"鄉鎮比對成功 {m.sum():,}({m.mean():.1%})")
+    tax = tax[m].copy()
     tax["roc_year"] = pd.to_numeric(_norm(tax["設立日期"]).str[:3], errors="coerce")
     tax["addr_n"] = _norm(tax["營業地址"])
+    return tax
 
-    # 「新設」須是新地點:同址在期初前已有登記者多為換約/改組重新登記,排除。
-    pre_addr = set(tax.loc[tax["roc_year"] < FLOW_FROM_ROC, "addr_n"])
-    is_new = (tax["roc_year"] >= FLOW_FROM_ROC) & ~tax["addr_n"].isin(pre_addr)
-    n_rereg = ((tax["roc_year"] >= FLOW_FROM_ROC) & tax["addr_n"].isin(pre_addr)).sum()
-    print(f"民國 {FLOW_FROM_ROC}+ 登記 {(tax['roc_year'] >= FLOW_FROM_ROC).sum():,} 筆,"
-          f"排除同址重複登記 {n_rereg:,} 筆 → 新地點 {is_new.sum():,} 筆")
 
-    stock = tax.groupby("key").size().rename("n_stock")
-    flow = tax[is_new].groupby("key").size().rename("n_flow")
-    # 期初供給:民國 110 年之前就設立的店。與 flow 有時序先後,避免用含 flow 的
-    # 當期存量當解釋變數(新店本身就計入 stock,會內生)。
-    pre = (tax[tax["roc_year"] < FLOW_FROM_ROC].groupby("key").size()
-           .rename("n_pre"))
-    t = town.join(stock, on="key").join(flow, on="key").join(pre, on="key")
-    t[["n_stock", "n_flow", "n_pre"]] = t[["n_stock", "n_flow", "n_pre"]].fillna(0)
+def main():
+    town = town_panel()
+    keys = set(town["key"])
+    op = prep_kind("open", keys)
+    cl = prep_kind("closed", keys)
+    sp = prep_kind("susp", keys)
+
+    # 「新設」須是新地點:同址在期初前已有登記(不論現在是否還在營)者多為
+    # 換約/改組重新登記,或接手已收掉的店面,兩者都不是「開拓新地點」。
+    pre_addr = (set(op.loc[op["roc_year"] < FLOW_FROM_ROC, "addr_n"])
+                | set(cl.loc[cl["roc_year"] < FLOW_FROM_ROC, "addr_n"]))
+    recent = op["roc_year"] >= FLOW_FROM_ROC
+    is_new = recent & ~op["addr_n"].isin(pre_addr)
+    print(f"民國 {FLOW_FROM_ROC}+ 登記且在營 {recent.sum():,} 筆,"
+          f"排除同址舊登記 {(recent & ~is_new).sum():,} 筆 → 新地點 {is_new.sum():,} 筆")
+
+    counts = {
+        "n_stock": op.groupby("key").size(),
+        "n_closed": cl.groupby("key").size(),
+        "n_susp": sp.groupby("key").size(),
+        "n_flow": op[is_new].groupby("key").size(),
+        # 期初供給:民國 110 年前設立且仍在營。與 flow 有時序先後,避免用含
+        # flow 的當期存量當解釋變數(新店本身就計入 stock,會內生)。
+        "n_pre": op[op["roc_year"] < FLOW_FROM_ROC].groupby("key").size(),
+    }
+    t = town.copy()
+    for name, s in counts.items():
+        t = t.join(s.rename(name), on="key")
+    t[list(counts)] = t[list(counts)].fillna(0)
 
     t = t[t["population"] > 0].reset_index(drop=True)
     z = ((t["demand_score"] - t["demand_score"].mean())
@@ -261,18 +318,23 @@ def main():
     rows = []
     for col, label, s in [
             ("n_stock", "stock:在營超商(2026-07 快照)", None),
-            ("n_flow", f"flow:民國 {FLOW_FROM_ROC}–115 年新設且存活", sat)]:
+            ("n_flow", f"flow:民國 {FLOW_FROM_ROC}–115 年新設且存活", sat),
+            ("n_closed", "closure:歷來已歇業超商", None)]:
         y = t[col].to_numpy(dtype=float)
         rows.append(report(label, y, z, logpop, y / pop * 1e4, sat=s))
+    rows.append(report_closure_rate(t["n_closed"].to_numpy(dtype=float),
+                                    t["n_stock"].to_numpy(dtype=float), z))
 
-    t["stock_per_10k"] = t["n_stock"] / pop * 1e4
-    t["flow_per_10k"] = t["n_flow"] / pop * 1e4
-    t["pre_per_10k"] = t["n_pre"] / pop * 1e4
+    for col in ("n_stock", "n_flow", "n_pre", "n_closed"):
+        t[col.replace("n_", "") + "_per_10k"] = t[col] / pop * 1e4
+    t["n_ever"] = t["n_stock"] + t["n_closed"]
+    t["closure_rate"] = np.where(t["n_ever"] > 0, t["n_closed"] / t["n_ever"], np.nan)
     t["demand_z"] = z
     t["saturation_z"] = sat
     out = t[["COUNTYNAME", "TOWNNAME", "population", "n_village", "demand_score",
-             "demand_z", "n_stock", "n_pre", "n_flow", "stock_per_10k",
-             "pre_per_10k", "flow_per_10k", "saturation_z"]]
+             "demand_z", "n_stock", "n_pre", "n_flow", "n_closed", "n_susp",
+             "n_ever", "closure_rate", "stock_per_10k", "pre_per_10k",
+             "flow_per_10k", "closed_per_10k", "saturation_z"]]
     out.to_csv(PROCESSED / "taxreg_town_validation.csv",
                index=False, encoding="utf-8-sig")
     pd.DataFrame(rows).to_csv(PROCESSED / "taxreg_validation_stats.csv",
@@ -283,6 +345,8 @@ def main():
 
 if __name__ == "__main__":
     if "--tgos" in sys.argv:
-        prepare_tgos_upload()
+        i = sys.argv.index("--tgos")
+        kind = sys.argv[i + 1] if len(sys.argv) > i + 1 else "open"
+        prepare_tgos_upload(kind)
     else:
         main()

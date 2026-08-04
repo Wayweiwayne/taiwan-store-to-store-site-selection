@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一張還沒有人畫過的地圖 —— 專案導讀</title>
+<style>
+:root{
+  --ink:#2b2b2b; --muted:#7d8386; --faint:#9aa1a4; --line:#e4e6e5;
+  --bg:#ffffff; --alt:#f7f8f7; --teal:#3f7f8a; --coral:#d9765c;
+  --sans:"Microsoft JhengHei","PingFang TC","Noto Sans TC",-apple-system,"Segoe UI",sans-serif;
+  --mono:"SFMono-Regular","Cascadia Mono",Consolas,"Noto Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);
+     line-height:1.9;font-size:16px;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.4;font-weight:700;letter-spacing:.01em}
+a{color:var(--teal)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+.eyebrow{font-size:11.5px;letter-spacing:.22em;color:var(--faint);
+         text-transform:uppercase;font-weight:700;margin-bottom:14px}
+
+/* ── 頁首導覽:三個頁面共用,靠 body[data-page] 標示目前位置 ── */
+nav{position:sticky;top:0;z-index:900;background:rgba(255,255,255,.93);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:52px;overflow-x:auto}
+nav b{font-size:14px;letter-spacing:.02em;white-space:nowrap}
+nav b a{color:inherit;text-decoration:none}
+nav a{font-size:13.5px;color:var(--muted);text-decoration:none;white-space:nowrap}
+nav a:hover{color:var(--teal)}
+nav .sp{flex:1}
+body[data-page="story"] nav a.p-story,
+body[data-page="report"] nav a.p-report,
+body[data-page="validation"] nav a.p-validation{color:var(--ink);font-weight:700}
+
+/* ── 首屏 ───────────────────────────────────── */
+header{padding:74px 0 44px;border-bottom:1px solid var(--line)}
+header h1{font-size:36px;margin:0 0 20px;letter-spacing:-.01em;max-width:820px}
+header .lede{font-size:16px;color:#565b5e;max-width:800px;line-height:1.85}
+header .lede p{margin:0 0 8px}
+header .lede strong{color:var(--ink)}
+
+/* ── 版面:左側目錄 + 正文 ──────────────────── */
+.layout{display:grid;grid-template-columns:196px minmax(0,1fr);gap:60px;
+        padding:48px 28px 0;align-items:start}
+#toc{position:sticky;top:76px;font-size:13px;line-height:1.6;
+     max-height:calc(100vh - 110px);overflow-y:auto}
+#toc .t{font-size:10.5px;letter-spacing:.15em;color:var(--faint);font-weight:700;
+        text-transform:uppercase;margin-bottom:12px}
+#toc a{display:block;color:var(--muted);text-decoration:none;padding:4.5px 0 4.5px 11px;
+       border-left:2px solid var(--line)}
+#toc a:hover{color:var(--teal);border-left-color:var(--teal)}
+#toc a.on{color:var(--ink);border-left-color:var(--teal);font-weight:700}
+#toc a.sub{padding-left:22px;font-size:12.5px}
+
+article{max-width:760px;padding-bottom:80px}
+article h2{font-size:24px;margin:0 0 20px;padding-top:56px;scroll-margin-top:72px}
+article h2:first-child{padding-top:0}
+article h3{font-size:18px;margin:40px 0 14px;color:#3a4043;scroll-margin-top:72px}
+article h4{font-size:15.5px;margin:28px 0 10px;color:#3a4043}
+article p{margin:0 0 18px}
+article strong{font-weight:700}
+article hr{border:0;border-top:1px solid var(--line);margin:52px 0 0}
+article ul,article ol{padding-left:22px;margin:0 0 20px}
+article li{margin-bottom:10px}
+article li::marker{color:var(--faint)}
+
+blockquote{border-left:2.5px solid var(--teal);background:var(--alt);
+           padding:16px 22px 4px;margin:28px 0;color:#4a4f52;font-size:15px}
+blockquote strong{color:var(--ink)}
+
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 28px;
+      font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:700;font-size:11.5px;letter-spacing:.1em;color:var(--faint);
+   text-transform:uppercase;padding:0 14px 11px 0;border-bottom:1px solid var(--line);
+   white-space:nowrap}
+td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top;
+   line-height:1.65}
+td:last-child,th:last-child{padding-right:0}
+.tscroll{overflow-x:auto;margin:10px 0 28px}
+.tscroll table{margin:0}
+
+figure{margin:34px 0}
+figure img{width:100%;display:block;border:1px solid var(--line);background:var(--alt)}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.7}
+
+code{font-family:var(--mono);font-size:.88em;background:var(--alt);
+     padding:1.5px 5px;border-radius:2px;color:#3a4043}
+pre{background:var(--alt);border:1px solid var(--line);padding:16px 18px;
+    overflow-x:auto;font-size:12.5px;line-height:1.7;margin:0 0 26px}
+pre code{background:none;padding:0;font-size:inherit}
+
+footer{border-top:1px solid var(--line);padding:40px 0 64px;font-size:13.5px;
+       color:var(--muted)}
+footer a{text-decoration:none}
+footer .row{display:flex;flex-wrap:wrap;gap:22px;align-items:baseline}
+footer .sp{flex:1}
+
+@media(max-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0;padding-top:36px}
+  #toc{position:static;max-height:none;margin-bottom:36px;
+       border:1px solid var(--line);padding:16px 18px}
+  #toc .list{columns:2;column-gap:24px}
+  #toc a{border-left:0;padding:3px 0;break-inside:avoid}
+  #toc a.sub{padding-left:12px}
+}
+@media(max-width:700px){
+  header{padding:48px 0 36px} header h1{font-size:26px}
+  article h2{font-size:21px;padding-top:44px}
+  #toc .list{columns:1}
+}
+</style>
+</head>
+<body data-page="story">
+
+<nav><div class="wrap">
+  <b><a href="index.html">店到店白地分析</a></b>
+  <a href="story.html" class="p-story">專案導讀</a>
+  <a href="index.html">互動地圖</a>
+  <a href="report.html" class="p-report">成果總報告</a>
+  <a href="validation.html" class="p-validation">驗證專章</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="eyebrow">專案導讀 · 給第一次讀這份專案的人</div>
+  <h1>一張還沒有人畫過的地圖 —— 專案導讀</h1>
+  <div class="lede"><p>這份文件不談方法細節,只講三件事:我在回答什麼問題、過程中做了哪些判斷、</p>
+<p>以及哪些地方我認為自己還不能下結論。</p>
+<p>想看完整推導與檢定,請看 <a href="report.html"><code>REPORT.md</code></a> 與 <a href="validation.html"><code>P1_VALIDATION.md</code></a>。</p></div>
+</div></header>
+
+<div class="layout wrap">
+  <aside id="toc">
+    <div class="t">目錄</div>
+    <div class="list"><a href="#s0">這個問題長什麼樣子</a>
+<a href="#s1">我先重新定義了問題</a>
+<a href="#s2">資料是這個專案最大的一關</a>
+<a href="#s3">怎麼衡量「拿不拿得到貨」</a>
+<a href="#s4">兩張圖,兩套處方</a>
+<a href="#s5">我花最多力氣的一段:證明我沒有在自欺</a>
+<a href="#s6" class="sub">然後我發現我拿錯檔案了</a>
+<a href="#s7" class="sub">拿回三個檔之後,才問得出真正的問題</a>
+<a href="#s8" class="sub">那林口呢</a>
+<a href="#s9" class="sub">最後一個自我修正</a>
+<a href="#s10">這份分析不能拿來做什麼</a>
+<a href="#s11">如果讓我繼續做下去</a>
+<a href="#s12">最後</a>
+<a href="#s13">資料來源</a></div>
+  </aside>
+  <article><h2 id="s0">這個問題長什麼樣子</h2>
+<p>在台灣網購,「超商取貨」幾乎是預設選項。這個習慣的代價是:電商平台的最後一哩,長年寄生在別人的通路上——包裹要走誰的門市、什麼時候被限流、抽成多少,決定權都不在平台手上。蝦皮自建「店到店」據點,就是想把這一段收回自己手裡。</p>
+<p>一旦決定自建,問題立刻變得非常具體:<strong>下一家該開在哪?</strong></p>
+<p>實務上這個決策通常靠三件事:人流、租金、加盟主自己找的點。這三件事都很有用,但它們有一個共同的盲點——<strong>它們只看得到已經被看見的地方</strong>。人流數據來自已經有人聚集的商圈;加盟主會出現在他熟悉的區域;租金資料在沒有店面的地方根本不存在。於是展店會傾向沿著既有的熱區往外長,而「明明有人、明明有需求、卻沒人注意到」的地方,不會自己舉手。</p>
+<p>這種地方,業界叫它<strong>白地</strong>。這個專案要做的,就是把全台灣的白地一次畫出來。</p>
+<hr />
+<h2 id="s1">我先重新定義了問題</h2>
+<p>一開始我以為這是一個排名問題:算出每個地方的「需求分數」,由高到低排,前面的就是機會。</p>
+<p>做到一半我發現這樣不對。因為「拿不到貨」其實有兩種完全不同的意思:</p>
+<p><strong>第一種是根本沒有店。</strong> 金門金城鎮西門里有一萬人,蝦皮店到店的據點數是 0。不是不夠,是沒有。這裡的居民要用店到店,答案是「不能用」。</p>
+<p><strong>第二種是有店,但不夠分。</strong> 新北林口區南勢里有三萬六千人,蝦皮有 21 家店——聽起來不少,直到你發現同一塊地方的四大超商取貨點有 80 家。在龜山是 33 比 163。也就是說,蝦皮在這些人口正在膨脹的重劃區,只佔了取貨網的兩成不到。這裡的居民不是不能用,是<strong>每一家店要服務的人太多</strong>。</p>
+<figure><img src="../progress_reports/figures/whitespace_zoom_linkou.png" alt="林口與龜山重劃區:紅色是競爭超商密集、蝦皮相對稀疏的地方" loading="lazy"><figcaption>林口與龜山重劃區:紅色是競爭超商密集、蝦皮相對稀疏的地方</figcaption></figure>
+<p>這兩種缺口如果混在同一張排行榜上會發生什麼事?人口基數大的都會村里會把離島與農業縣通通壓下去,618 個「連一家都沒有」的村里會消失在排名的中後段。而它們需要的處方,跟林口需要的處方,完全是兩回事:一個要<strong>從無到有</strong>,一個要<strong>從有到夠</strong>。</p>
+<p>所以這個專案從中段開始,就不再輸出一張清單,而是輸出兩張。這是整份分析最重要的一個決定。</p>
+<hr />
+<h2 id="s2">資料是這個專案最大的一關</h2>
+<p>要畫這張圖,我需要三件東西:每個村里住了多少什麼樣的人、蝦皮的店在哪、競爭對手的店在哪。聽起來都是公開資料,實際上三件都出了問題。</p>
+<p><strong>第一,原本要用的資料集已經死了十年。</strong> 專案規劃時打算用一份 GitHub 上的超商門市資料集,真的去看才發現最後更新是十年前。超商門市的汰換率不低,十年前的座標拿來當競爭網,整份分析的基礎就是假的。改成直接爬四大超商的官方即時查詢介面,雖然多花三天,但資料是今天的。</p>
+<p><strong>第二,蝦皮的查詢介面單次只回最近 100 筆。</strong> 你給它一個座標,它只告訴你附近 100 家,再多就沒了。全台灣三千多家,不可能用一個中心點抓完。我寫了一個會自己判斷的抓取程序:先用大範圍問,如果回傳剛好滿 100 筆,代表這個範圍裡「還有沒說完的」,就把它切成四塊各問一次,遞迴下去,直到每一塊都回傳不足 100 筆為止(這個做法叫自適應四叉樹)。最後用 243 次查詢抓齊全台 3,493 家,而且數量與官方公布的總數完全吻合。</p>
+<p><strong>第三,有兩家超商的官網只給地址、不給座標。</strong> 這需要把「台中市大里區中興路二段 420.422 號」這種字串轉成經緯度(地址定位)。我用內政部的批次比對服務,第一輪跑完看起來很順利,直到我去抽查——<strong>有 60 家的位置是錯的,其中 13 家偏差超過一公里,最遠的差了 4.6 公里。</strong></p>
+<p>原因是「420.422 號」這種雙門牌寫法,比對服務會解析成別的號碼,配到隔壁街廓。這件事沒有任何錯誤訊息會告訴我,它只是安靜地給了我一個看起來很合理的座標。我寫了一支地址正規化程式處理雙門牌、樓層、附號等寫法,重跑一次,門牌完全一致的比例從 304 家升到 349 家。</p>
+<p>我把這一段寫進報告,不是因為它漂亮,而是因為<strong>這才是資料工作真正的樣子</strong>:最危險的錯誤不會報錯,它會給你一個很像對的答案。</p>
+<hr />
+<h2 id="s3">怎麼衡量「拿不拿得到貨」</h2>
+<p>直覺的做法是量直線距離。但直線距離會犯兩個錯:一是隔著一條河的兩百公尺,和同一條路上的兩百公尺,不是同一回事;二是<strong>它完全沒有考慮這家店要服務多少人</strong>——一家店在人口一萬的地方跟在人口十萬的地方,對居民的意義差很多。</p>
+<p>理想解法是算真實路網的行車時間。我試了,結論是算不完:光台北市中正區一個區,建路網就有 6,609 個節點、花掉 54 秒。全台 7,986 個村里對上一萬七千多家門市,這條路走不通。</p>
+<p>所以我換了做法:在都會、郊區、鄉間各抓一塊樣本區,老老實實建出真實路網,各抽 300 組起訖點,量「實際路程比直線距離多繞多少」。結果開車是 1.31 倍、有效時速 50.9 公里(已經把號誌折減算進去)。<strong>用實測係數去修正直線距離,是在算得完與夠準之間的一個交換。</strong>這個 1.31 後來也被列入敏感度檢定的對象——我把它換成 1.20 與 1.45 各重跑一次,看結論會不會變。</p>
+<p>至於「這家店要服務多少人」,我用的方法是:先算出每一家店的集水區裡住了多少人,得到一個「這家店有多稀釋」的值,再回頭把每個村里周圍所有店的稀釋程度加總。車程越遠的店貢獻越小,超過十五分鐘就不算。(這是可及性研究裡的兩階段浮動集水區法,E2SFCA。)</p>
+<hr />
+<h2 id="s4">兩張圖,兩套處方</h2>
+<p>把兩種缺口分開畫之後,地圖上出現的是兩組幾乎不重疊的地方。</p>
+<figure><img src="../progress_reports/figures/whitespace_two_lens.png" alt="左:人均服務不足(有店但不夠分)。右:絕對覆蓋不足(根本沒店)" loading="lazy"><figcaption>左:人均服務不足(有店但不夠分)。右:絕對覆蓋不足(根本沒店)</figcaption></figure>
+<p><strong>沒有店的那張</strong>,集中在離島與農業縣:金門、貢寮、小琉球、東石、北門。全台有 618 個村里、64 萬人,最近的蝦皮據點在十分鐘車程之外。</p>
+<p><strong>店不夠分的那張</strong>,集中在北北桃的新市鎮與都會外緣:林口、龜山、北投、龍潭、后里、士林。</p>
+<p>處方也就跟著分成兩套。</p>
+<p><strong>對前者,問題是「用最少的點覆蓋最多的人」。</strong> 這是一個有標準解法的最佳化問題(最大覆蓋選址,MCLP)。結果是:<strong>前 30 個點就能覆蓋 55% 的未服務人口</strong>,之後每多開一點,新增的覆蓋就快速遞減。我同時用了一個快速近似解法與一個精確求解器,兩者在 30 點時給出完全一樣的答案,這讓我對這個數字比較放心。</p>
+<figure><img src="../progress_reports/figures/mclp_sites.png" alt="30 個拓點位置,以及每多開一點能多覆蓋多少人的遞減曲線" loading="lazy"><figcaption>30 個拓點位置,以及每多開一點能多覆蓋多少人的遞減曲線</figcaption></figure>
+<p>這裡有一個很容易踩的坑值得說:金門有三個候選點,各自的覆蓋人口加起來是 18.2 萬。但這三個點的覆蓋範圍互相重疊,<strong>實際聯集只有 13.7 萬</strong>。如果直接把單點數字相加去做簡報,會誇大三成以上。我把聯集稽核寫成獨立的檢查步驟,順帶得到一個更有力的說法:這三個點,解決了金門 99.6% 的未服務人口。</p>
+<p><strong>對後者,問題不是覆蓋,而是稀釋。</strong> 這裡我發現一件可以省下大量計算的事:新開一家店對周圍居民的改善量,只跟這家店自己的集水區人口有關,跟旁邊已經有幾家店無關。這代表每個候選點的貢獻可以先算好、直接相加,不必每加一個點就把全國重算一遍——原本要跑幾小時的試算,縮到幾秒。</p>
+<p>結果是:<strong>補進約 50 個點,可以消掉三分之二的人均缺口</strong>;但要把林口這類人口基數很大的重劃區完全拉到全國中位,得補到 120 到 190 點。這兩條線分岔的地方,才是真正的訊息:<strong>前 50 點是划算的,再往後是持久戰。</strong></p>
+<figure><img src="../progress_reports/figures/densify.png" alt="兩條線的分岔:缺口消除得很快,但「拉到全國中位」慢得多" loading="lazy"><figcaption>兩條線的分岔:缺口消除得很快,但「拉到全國中位」慢得多</figcaption></figure>
+<hr />
+<h2 id="s5">我花最多力氣的一段:證明我沒有在自欺</h2>
+<p>到這裡為止,所有結論都建立在一個東西上:我自己合成的那個「需求分數」。它是用年輕人口、家戶數、所得中位、人口密度四個變數加權出來的。問題是——<strong>權重是我訂的</strong>。如果這個分數其實跟真實需求無關,上面所有排名都只是自我實現的預言。</p>
+<p>所以我去找了一份完全獨立的資料來考它:財政部的營業稅籍檔,裡面有全台超商的登記與營業狀態。邏輯很簡單:如果我的需求分數真的抓得到需求,那麼分數高的地方,超商應該開得比較密。</p>
+<p><strong>這個檢定通過了,而且推到村里尺度之後訊號更強。</strong></p>
+<h3 id="s6">然後我發現我拿錯檔案了</h3>
+<p>驗證做完、圖也畫完之後,有人問了我一個很基本的問題:<strong>「有些地方沒有店,會不會是以前有、後來倒了?」</strong></p>
+<p>為了回答,我回頭去翻稅籍檔的欄位,想找歇業日期。翻的過程中才發現一件事:財政部把營業人依狀態拆成<strong>三個獨立的資料集</strong>——營業中、停業、停業以外之非營業中——檔名只差一個字母(<code>BGMOPEN1</code> / <code>BGMOPEN1X</code> / <code>BGMOPEN1Y</code>),欄位一模一樣,<strong>而且檔案裡沒有任何一欄告訴你自己是哪一種</strong>。</p>
+<p>我下載的是 <code>BGMOPEN1Y</code>。它不是在營名冊,是<strong>歷來已歇業</strong>的名冊。</p>
+<p>我用三個方式確認:我自己爬的 14,077 家現營超商,跟這個檔的地址只重疊 0.6%(跟在營檔重疊 58.6%);檔裡有 326 筆「福客多」,那個品牌 2007 年就被併掉了;「來來超商」有 1,612 筆,但 OK 全台實際只有 370 家。三個證據指向同一件事。</p>
+<p>所以我把三個檔全部載齊,重跑了整套驗證。結論是:</p>
+<ul>
+<li><strong>原本的檢定其實通過的是另一個問題。</strong> 算術從頭到尾沒錯,錯的是標籤——我以為在測「業者現在開在哪」,實際上測的是「業者<strong>歷來試過</strong>哪裡」。</li>
+<li><strong>重跑之後,原本的問題也通過了</strong>,只是弱一些(ρ 從 +0.62 降到 +0.52)。</li>
+<li><strong>代價是林口那段論述被自己的資料推翻了</strong>(下面會講)。</li>
+</ul>
+<p>這件事我沒有偷偷改掉。報告裡有一節專門記錄這個更正,包含錯在哪、怎麼發現的、影響了哪幾個數字。<strong>因為一份會自己抓到錯誤的分析,比一份「剛好沒被抓到」的分析可信。</strong></p>
+<h3 id="s7">拿回三個檔之後,才問得出真正的問題</h3>
+<p>有了在營檔跟已歇業檔,原本問不了的問題現在都能問:</p>
+<figure><img src="../progress_reports/figures/p1_whitespace_closure.png" alt="四象限:空白村里裡,有 30% 其實試過" loading="lazy"><figcaption>四象限:空白村里裡,有 30% 其實試過</figcaption></figure>
+<p><strong>白地裡有 30.1% 是「試過但退出」,不是「沒人試過」。</strong> 這兩種白地要用完全不同的方式讀:前者代表市場已經被驗證過不好做,後者才是真的沒人碰過。而且兩類的需求分數差距極大(Mann–Whitney p = 1.2e-127)——我的模型選出來的高優先清單,壓倒性落在「試過但退出」那一側,這其實是好消息:那些地方有零售活動,只是超商這個業態撐不住,而店到店的成本結構跟超商不同。</p>
+<p>還有一格結果是反直覺的,但可以複製:<strong>需求越高的地方,歇業率反而越高</strong>(五分位由 0.361 單調升到 0.494)。這句話把模型的定位釘死了:<strong>demand_score 量的是「零售活動強度」,不是「存活機率」。它能告訴你哪裡值得試,不能告訴你試了會不會活。</strong></p>
+<h3 id="s8">那林口呢</h3>
+<p>原本我寫:林口需求全國第 2,但每萬人在營超商只有 5.7 家(中位 7.1)。<strong>這句話是錯的</strong>,因為那個 5.7 算的是已歇業店。用正確的在營檔重算:林口每萬人在營超商 <strong>10.27 家,高於全國中位 9.20</strong>。</p>
+<p>但重算之後冒出一個更好的故事:<strong>林口的歇業率只有 0.359,全國第 27 百分位。</strong>在「需求越高歇業率越高」的全國趨勢裡,林口是少數的例外——需求極高、卻<strong>開了就活得下來</strong>。</p>
+<p>所以林口的缺口不是零售需求的缺口,是<strong>通路配置</strong>的缺口:蝦皮在林口只有 21 個點,競爭四大超商有 80 個。這個 21:80 是我自己爬的資料,完全不受這次更正影響。換句話說,錯誤的證據被拿掉之後,結論反而更乾淨了。</p>
+<h3 id="s9">最後一個自我修正</h3>
+<p>統計檢定預設每個觀測值互相獨立,但相鄰的村里明顯不獨立——隔壁很像你,本來就是地理的常態。不處理的話,標準誤會被低估,p 值會小得離譜。我做了修正,標準誤膨脹 2.2 倍,顯著性從一個誇張的數字回到一個合理的數字,方向不變。<strong>這個修正沒有讓結論更好看,但它讓結論更誠實。</strong></p>
+<p>至於「業者近年新開在哪」那一題:單看需求勉強顯著(p = 0.028),但一旦控制期初就有多少店,需求的係數就掉到信賴區間跨過 0。這一題我不宣稱通過。它也定住了整份報告的位置:</p>
+<blockquote>
+<p>這個模型<strong>回答「依需求該往哪開」,不回答「業者接下來會往哪開」。</strong></p>
+</blockquote>
+<hr />
+<h2 id="s10">這份分析不能拿來做什麼</h2>
+<p>我刻意在報告裡守住幾條用詞底線:</p>
+<ul>
+<li><strong>我沒有寫過一次「ROI 最高」。</strong> 我沒有包裹量、營收、租金、加盟存活率的資料,談投資報酬率就是在編。我只寫「高優先機會區」。</li>
+<li><strong>選出來的點應該讀成「優先區位」,不是門市地址。</strong> 敏感度檢定顯示:換一個覆蓋半徑,選中的<strong>村里</strong>會換掉一大半,但選中的<strong>縣市</strong>幾乎不動。所以縣市層級的結論是穩的,精確到門牌的那層不是。</li>
+<li><strong>「競爭店多代表需求已被驗證」目前仍是假說。</strong> 我確認了蝦皮確實貼著超商網開店,但共同出現有很多種解釋:可能是需求真的在那裡,也可能雙方只是在搶同一批街廓,或單純互相模仿選址。要分辨,需要真實包裹量。</li>
+</ul>
+<hr />
+<h2 id="s11">如果讓我繼續做下去</h2>
+<p>三件事的優先順序很清楚。</p>
+<p><strong>第一是包裹量。</strong> 有了它,「高優先機會區」才可能變成真正的投資報酬估計,現在的模型只到「該不該有店」,到不了「這家店會不會賺」。</p>
+<p><strong>第二是多期的門市快照。</strong> 三個稅籍狀態檔都只有設立日期、沒有歇業日期,所以我算得出「歷來累積的歇業率」,算不出「今年關了幾家」;在營檔看到的「新設店」也其實是「新設而且活到現在的店」。每季把三個檔存檔下來,一年後就能切期別、算年化退出風險——那才是真正能做存活分析的資料。</p>
+<p><strong>第三是把空間相依放進模型本身,而不只是修正推論。</strong>現在的做法是承認鄰居之間相關、據此調整信心水準;更完整的做法是讓模型直接吃進鄰里效果。這會改變估計值本身,是下一階段的事。</p>
+<hr />
+<h2 id="s12">最後</h2>
+<p>如果這份專案只能留下一句話,我希望是這句:</p>
+<p><strong>把「白地」拆成兩種,比把白地排名做得更精確,重要得多。</strong></p>
+<p>一個排名問題被重新定義成兩個問題之後,兩邊各自都有了清楚、可執行、而且互相不打架的答案。剩下的統計檢定、最佳化求解、資料清理,都是為了讓這個判斷站得住腳而做的工。</p>
+<hr />
+<h2 id="s13">資料來源</h2>
+<p>全部是公開資料,沒有用到任何內部或付費資料。以下是文中每個數字的出處。</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>用到的資料</th>
+<th>提供者</th>
+<th>版本 / 期別</th>
+<th>在這份分析裡的角色</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>村里界圖</td>
+<td>內政部國土測繪中心(data.gov.tw #7438)</td>
+<td>民國 115 年 6 月 24 日版,7,986 村里</td>
+<td>分析單位的幾何範圍</td>
+</tr>
+<tr>
+<td>村里戶數與單一年齡人口</td>
+<td>內政部戶政司(data.gov.tw #77132)</td>
+<td>民國 115 年 6 月</td>
+<td>需求變數:年輕人口、家戶數、人口密度</td>
+</tr>
+<tr>
+<td>村里綜稅所得統計</td>
+<td>財政部財政資訊中心(data.gov.tw #103066)</td>
+<td>111 年度(2022,取得時最新)</td>
+<td>需求變數:所得中位數</td>
+</tr>
+<tr>
+<td>蝦皮店到店門市</td>
+<td>蝦皮官網 <code>spx.tw</code> 的公開門市查詢介面</td>
+<td>2026-07-24 抓取,3,493 家</td>
+<td>目標通路</td>
+</tr>
+<tr>
+<td>四大超商門市</td>
+<td>7-11 官方 emap、全家門市地圖 API、萊爾富官網 API、OK mart 官網門市查詢</td>
+<td>2026-07-24 至 08-01 抓取,合計 14,077 家</td>
+<td>競爭取貨網</td>
+</tr>
+<tr>
+<td>營業(稅籍)登記檔 ×3</td>
+<td>財政部財政資訊中心(data.gov.tw #9400 / #75141 / #75140)</td>
+<td>2026-07 快照,篩出便利商店:在營 24,488、已歇業 22,747、停業 499</td>
+<td><strong>外部效標</strong>——只用來驗模型,不是模型輸入</td>
+</tr>
+<tr>
+<td>地址定位服務</td>
+<td>內政部 TGOS 批次地址比對</td>
+<td>2026-07 至 08 送件</td>
+<td>把只有地址的門市轉成座標</td>
+</tr>
+<tr>
+<td>道路路網</td>
+<td>OpenStreetMap(經 OSMnx 取用)</td>
+<td>2026-07</td>
+<td>在三塊樣本區量測繞路係數</td>
+</tr>
+</tbody>
+</table></div>
+<p>每一份資料的實際端點、欄位、取得方式、年份落差與已知缺口(例如所得資料比人口資料舊四年、227 個村里查無人口、308 筆稅籍地址至今無法定位),完整記錄在<a href="../docs/DATA_SOURCES.md"><code>docs/DATA_SOURCES.md</code></a>。</p>
+<p><strong>一點必要的區分</strong>:本文開頭對市場環境的描述(超商取貨是預設選項、平台想把最後一哩收回自己手上)是這個專案的<strong>前提</strong>,不是本分析的發現——我沒有市占或包裹量資料可以佐證它。本專案自己的資料能支持的只有一件事:<strong>四大超商取貨點 14,077 家,蝦皮店到店 3,493 家,兩者相差四倍。</strong> 後面所有結論都只建立在這類可查證的數字上。</p></article>
+</div>
+
+<footer><div class="wrap"><div class="row">
+  <span>問題、判斷與限制的敘事版 · 原始 markdown 見 progress_reports/CASE_STUDY.md</span>
+  <span class="sp"></span>
+  <a href="story.html">專案導讀</a>
+  <a href="index.html">互動地圖</a>
+  <a href="report.html">成果總報告</a>
+  <a href="validation.html">驗證專章</a>
+</div></div></footer>
+
+<script>
+// 捲動時把目錄上的目前章節點亮
+const links = [...document.querySelectorAll('#toc a')];
+const targets = links.map(a => document.getElementById(a.hash.slice(1)));
+const io = new IntersectionObserver(es => {
+  es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const i = targets.indexOf(e.target);
+    links.forEach((a, k) => a.classList.toggle('on', k === i));
+  });
+}, {rootMargin: '-70px 0px -75% 0px'});
+targets.forEach(t => t && io.observe(t));
+</script>
+</body>
+</html>

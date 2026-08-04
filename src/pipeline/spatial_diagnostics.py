@@ -5,7 +5,7 @@
 分數都有強烈的空間叢集。相鄰村里的殘差彼此相關會讓標準誤低估、p 值過小,
 這是村里級結論目前最明顯的統計弱點。本腳本做兩件事:
 
-1. **診斷**:對需求分數、兩個白地分數、稅籍存量密度,以及模型的 Pearson
+1. **診斷**:對需求分數、兩個白地分數、稅籍歇業密度,以及模型的 Pearson
    殘差各算一次 Moran's I(排列推論),量化空間相依到底有多強。
 2. **修正**:把同一組模型改以**鄉鎮層 cluster-robust** 標準誤重估,檢查
    結論在放寬「觀測獨立」假設後是否還站得住。
@@ -79,16 +79,11 @@ def _panels() -> tuple[pd.DataFrame, pd.DataFrame]:
     return acc, tax
 
 
-def _residuals(tax: pd.DataFrame) -> dict[str, np.ndarray]:
-    """§1b 兩個主力模型的 Pearson 殘差 —— 空間相依真正該檢查的對象。"""
+def _residuals(tax: pd.DataFrame) -> np.ndarray:
+    """村里級 closure 模型的 Pearson 殘差 —— 空間相依真正該檢查的對象。"""
     logpop = np.log(tax["population"].to_numpy(dtype=float))
-    z = tax["demand_z"].to_numpy()
-    sat = tax["saturation_z"].to_numpy()
-    m1 = fit_nb(tax["n_stock"].to_numpy(dtype=float), z.reshape(-1, 1), logpop)
-    m2 = fit_nb(tax["n_flow"].to_numpy(dtype=float),
-                np.column_stack([z, sat]), logpop)
-    return {"stock M1 Pearson 殘差": m1.resid_pearson,
-            "flow M2 Pearson 殘差": m2.resid_pearson}
+    z = tax["demand_z"].to_numpy().reshape(-1, 1)
+    return fit_nb(tax["n_closed"].to_numpy(dtype=float), z, logpop).resid_pearson
 
 
 def diagnose(acc: pd.DataFrame, tax: pd.DataFrame) -> pd.DataFrame:
@@ -100,11 +95,9 @@ def diagnose(acc: pd.DataFrame, tax: pd.DataFrame) -> pd.DataFrame:
         ("demand_score", "需求分數(模型輸入)", acc, acc["demand_score"]),
         ("ws_absolute", "白地 B 絕對覆蓋不足", acc, acc["ws_absolute"]),
         ("ws_percapita", "白地 A 人均服務不足", wp, wp["ws_percapita"]),
-        ("stock_per_10k", "稅籍在營超商每萬人店數", tax, tax["stock_per_10k"]),
-        ("resid_stock_m1", "stock M1 Pearson 殘差", tax,
-         pd.Series(resid["stock M1 Pearson 殘差"], index=tax.index)),
-        ("resid_flow_m2", "flow M2 Pearson 殘差", tax,
-         pd.Series(resid["flow M2 Pearson 殘差"], index=tax.index)),
+        ("closed_per_10k", "稅籍已歇業超商每萬人店數", tax, tax["closed_per_10k"]),
+        ("resid_closure_m1", "closure M1 Pearson 殘差", tax,
+         pd.Series(resid, index=tax.index)),
     ]
 
     rows = []
@@ -139,21 +132,10 @@ def refit_clustered(tax: pd.DataFrame) -> pd.DataFrame:
     town = tax["VILLCODE"].str[:8].to_numpy()      # VILLCODE 前 8 碼 = TOWNCODE
     logpop = np.log(tax["population"].to_numpy(dtype=float))
     z = tax["demand_z"].to_numpy()
-    sat = tax["saturation_z"].to_numpy()
-    y_s = tax["n_stock"].to_numpy(dtype=float)
-    y_f = tax["n_flow"].to_numpy(dtype=float)
-    pre = tax["n_pre"].to_numpy() > 0
+    y_c = tax["n_closed"].to_numpy(dtype=float)
     all_ = np.ones(len(tax), dtype=bool)
 
-    specs = [
-        ("stock M1", "β_demand", 1, y_s, z.reshape(-1, 1), all_),
-        ("flow M1", "β_demand", 1, y_f, z.reshape(-1, 1), all_),
-        ("flow M2", "β_demand", 1, y_f, np.column_stack([z, sat]), all_),
-        ("flow M2", "β_期初供給密度", 2, y_f, np.column_stack([z, sat]), all_),
-        ("flow M2(限期初已有店)", "β_demand", 1, y_f, np.column_stack([z, sat]), pre),
-        ("flow M2(限期初已有店)", "β_期初供給密度", 2, y_f,
-         np.column_stack([z, sat]), pre),
-    ]
+    specs = [("closure M1", "β_demand", 1, y_c, z.reshape(-1, 1), all_)]
 
     print(f"\n=== cluster-robust SE(依鄉鎮 clustering,{len(np.unique(town)):,} 群)===")
     print(f"{'模型':<24}{'係數':<16}{'β':>9}{'SE樸素':>9}{'SE穩健':>9}"

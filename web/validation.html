@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 1:外部驗證與穩健性</title>
+<style>
+:root{
+  --ink:#2b2b2b; --muted:#7d8386; --faint:#9aa1a4; --line:#e4e6e5;
+  --bg:#ffffff; --alt:#f7f8f7; --teal:#3f7f8a; --coral:#d9765c;
+  --sans:"Microsoft JhengHei","PingFang TC","Noto Sans TC",-apple-system,"Segoe UI",sans-serif;
+  --mono:"SFMono-Regular","Cascadia Mono",Consolas,"Noto Sans Mono",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);
+     line-height:1.9;font-size:16px;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{line-height:1.4;font-weight:700;letter-spacing:.01em}
+a{color:var(--teal)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+.eyebrow{font-size:11.5px;letter-spacing:.22em;color:var(--faint);
+         text-transform:uppercase;font-weight:700;margin-bottom:14px}
+
+/* ── 頁首導覽:三個頁面共用,靠 body[data-page] 標示目前位置 ── */
+nav{position:sticky;top:0;z-index:900;background:rgba(255,255,255,.93);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:52px;overflow-x:auto}
+nav b{font-size:14px;letter-spacing:.02em;white-space:nowrap}
+nav b a{color:inherit;text-decoration:none}
+nav a{font-size:13.5px;color:var(--muted);text-decoration:none;white-space:nowrap}
+nav a:hover{color:var(--teal)}
+nav .sp{flex:1}
+body[data-page="story"] nav a.p-story,
+body[data-page="report"] nav a.p-report,
+body[data-page="validation"] nav a.p-validation{color:var(--ink);font-weight:700}
+
+/* ── 首屏 ───────────────────────────────────── */
+header{padding:74px 0 44px;border-bottom:1px solid var(--line)}
+header h1{font-size:36px;margin:0 0 20px;letter-spacing:-.01em;max-width:820px}
+header .lede{font-size:16px;color:#565b5e;max-width:800px;line-height:1.85}
+header .lede p{margin:0 0 8px}
+header .lede strong{color:var(--ink)}
+
+/* ── 版面:左側目錄 + 正文 ──────────────────── */
+.layout{display:grid;grid-template-columns:196px minmax(0,1fr);gap:60px;
+        padding:48px 28px 0;align-items:start}
+#toc{position:sticky;top:76px;font-size:13px;line-height:1.6;
+     max-height:calc(100vh - 110px);overflow-y:auto}
+#toc .t{font-size:10.5px;letter-spacing:.15em;color:var(--faint);font-weight:700;
+        text-transform:uppercase;margin-bottom:12px}
+#toc a{display:block;color:var(--muted);text-decoration:none;padding:4.5px 0 4.5px 11px;
+       border-left:2px solid var(--line)}
+#toc a:hover{color:var(--teal);border-left-color:var(--teal)}
+#toc a.on{color:var(--ink);border-left-color:var(--teal);font-weight:700}
+#toc a.sub{padding-left:22px;font-size:12.5px}
+
+article{max-width:760px;padding-bottom:80px}
+article h2{font-size:24px;margin:0 0 20px;padding-top:56px;scroll-margin-top:72px}
+article h2:first-child{padding-top:0}
+article h3{font-size:18px;margin:40px 0 14px;color:#3a4043;scroll-margin-top:72px}
+article h4{font-size:15.5px;margin:28px 0 10px;color:#3a4043}
+article p{margin:0 0 18px}
+article strong{font-weight:700}
+article hr{border:0;border-top:1px solid var(--line);margin:52px 0 0}
+article ul,article ol{padding-left:22px;margin:0 0 20px}
+article li{margin-bottom:10px}
+article li::marker{color:var(--faint)}
+
+blockquote{border-left:2.5px solid var(--teal);background:var(--alt);
+           padding:16px 22px 4px;margin:28px 0;color:#4a4f52;font-size:15px}
+blockquote strong{color:var(--ink)}
+
+table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0 28px;
+      font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:700;font-size:11.5px;letter-spacing:.1em;color:var(--faint);
+   text-transform:uppercase;padding:0 14px 11px 0;border-bottom:1px solid var(--line);
+   white-space:nowrap}
+td{padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top;
+   line-height:1.65}
+td:last-child,th:last-child{padding-right:0}
+.tscroll{overflow-x:auto;margin:10px 0 28px}
+.tscroll table{margin:0}
+
+figure{margin:34px 0}
+figure img{width:100%;display:block;border:1px solid var(--line);background:var(--alt)}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.7}
+
+code{font-family:var(--mono);font-size:.88em;background:var(--alt);
+     padding:1.5px 5px;border-radius:2px;color:#3a4043}
+pre{background:var(--alt);border:1px solid var(--line);padding:16px 18px;
+    overflow-x:auto;font-size:12.5px;line-height:1.7;margin:0 0 26px}
+pre code{background:none;padding:0;font-size:inherit}
+
+footer{border-top:1px solid var(--line);padding:40px 0 64px;font-size:13.5px;
+       color:var(--muted)}
+footer a{text-decoration:none}
+footer .row{display:flex;flex-wrap:wrap;gap:22px;align-items:baseline}
+footer .sp{flex:1}
+
+@media(max-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0;padding-top:36px}
+  #toc{position:static;max-height:none;margin-bottom:36px;
+       border:1px solid var(--line);padding:16px 18px}
+  #toc .list{columns:2;column-gap:24px}
+  #toc a{border-left:0;padding:3px 0;break-inside:avoid}
+  #toc a.sub{padding-left:12px}
+}
+@media(max-width:700px){
+  header{padding:48px 0 36px} header h1{font-size:26px}
+  article h2{font-size:21px;padding-top:44px}
+  #toc .list{columns:1}
+}
+</style>
+</head>
+<body data-page="validation">
+
+<nav><div class="wrap">
+  <b><a href="index.html">店到店白地分析</a></b>
+  <a href="story.html" class="p-story">專案導讀</a>
+  <a href="index.html">互動地圖</a>
+  <a href="report.html" class="p-report">成果總報告</a>
+  <a href="validation.html" class="p-validation">驗證專章</a>
+</div></nav>
+
+<header><div class="wrap">
+  <div class="eyebrow">Phase 1 · 外部效標與穩健性</div>
+  <h1>Phase 1:外部驗證與穩健性</h1>
+  <div class="lede"><p>W1–W3 建了模型並給出白地清單,但清單的可信度取決於幾個沒被回答的問題:</p>
+<p><strong>(1) 這個自建 demand_score 到底有沒有外部效度?</strong></p>
+<p><strong>(2) 一個村里現在沒有取貨點,是「沒人試過」還是「試過但收掉了」?</strong></p>
+<p><strong>(3) 「競爭密度高 = 需求已驗證」這個一路被當前提的假說,空間上站得住嗎?</strong></p>
+<p><strong>(4) <code>S_j = 1</code>(所有門市等價)這個簡化,會不會讓結論翻盤?</strong></p>
+<p>本階段對每一項各做一次可證偽的檢定,並額外檢查了村里級推論的空間自相關問題。</p>
+<p>最後更新:2026-08-04</p></div>
+</div></header>
+
+<div class="layout wrap">
+  <aside id="toc">
+    <div class="t">目錄</div>
+    <div class="list"><a href="#s0">⚠ 資料更正紀錄(2026-08-04)</a>
+<a href="#s1">摘要</a>
+<a href="#s2">1. 外部效標驗證:demand_score vs 財政部營業稅籍超商</a>
+<a href="#s3" class="sub">為什麼需要這一步</a>
+<a href="#s4" class="sub">設計:一份資料,三個問題</a>
+<a href="#s5" class="sub">結果(368 鄉鎮)</a>
+<a href="#s6" class="sub">解讀 —— 這是本階段最重要的三句話</a>
+<a href="#s7" class="sub">林口區:一個必須更正的例子</a>
+<a href="#s8" class="sub">限制(必須跟結論一起讀)</a>
+<a href="#s9">1b. closure 效標推到村里尺度</a>
+<a href="#s10" class="sub">為什麼需要這一步</a>
+<a href="#s11" class="sub">結果(7,708 村里,納入需求且人口 &gt; 0)</a>
+<a href="#s12">1c. 空間自相關:把 7,708 個村里當獨立觀測,罰得有多重?</a>
+<a href="#s13" class="sub">為什麼需要這一步</a>
+<a href="#s14" class="sub">診斷:Moran&#x27;s I(999 次排列)</a>
+<a href="#s15" class="sub">修正:鄉鎮層 cluster-robust 標準誤</a>
+<a href="#s16">1d. 白地成因:沒有取貨點的地方,是沒人試過,還是試過而退出?</a>
+<a href="#s17" class="sub">為什麼需要這一步</a>
+<a href="#s18" class="sub">結果一:白地的四種來歷</a>
+<a href="#s19" class="sub">結果二:兩種空白的需求並不一樣</a>
+<a href="#s20" class="sub">結果三:我們推薦的地點,是不是市場已經否決過的地點?</a>
+<a href="#s21" class="sub">限制</a>
+<a href="#s22">2. cross-K:蝦皮是不是貼著競爭取貨網開?</a>
+<a href="#s23" class="sub">為什麼需要這一步</a>
+<a href="#s24" class="sub">設計</a>
+<a href="#s25" class="sub">結果(蝦皮 3,493 × 競爭 14,077;窗面積 36,689 km²)</a>
+<a href="#s26" class="sub">解讀</a>
+<a href="#s27">3. 容量加權 E2SFCA:門市不等價會翻盤嗎?</a>
+<a href="#s28" class="sub">為什麼需要這一步</a>
+<a href="#s29" class="sub">設計</a>
+<a href="#s30" class="sub">結果</a>
+<a href="#s31" class="sub">解讀</a>
+<a href="#s32">產出檔</a>
+<a href="#s33">重跑</a>
+<a href="#s34">待辦</a></div>
+  </aside>
+  <article><h2 id="s0">⚠ 資料更正紀錄(2026-08-04)</h2>
+<p><strong>本章 8 月 3 日版的外部效標用錯了檔案,已全面重跑。</strong> 更正紀錄留在這裡,因為「發現自己錯了以後做了什麼」跟結論本身一樣是這份報告的一部分。</p>
+<p>財政部的營業(稅籍)登記開放資料<strong>拆成三個檔</strong>,檔名相近但意義完全相反:</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>data.gov.tw</th>
+<th>內容</th>
+<th>超商(4711xx)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BGMOPEN1.csv</code>(66 MB zip → 321 MB)</td>
+<td>#9400</td>
+<td><strong>營業中</strong></td>
+<td>24,488</td>
+</tr>
+<tr>
+<td><code>BGMOPEN1X.csv</code>(23 MB)</td>
+<td>#75140</td>
+<td>停業(可復業)</td>
+<td>499</td>
+</tr>
+<tr>
+<td><code>BGMOPEN1Y.csv</code>(359 MB)</td>
+<td>#75141</td>
+<td><strong>停業以外之非營業中</strong>(已歇業/註銷)</td>
+<td>22,747</td>
+</tr>
+</tbody>
+</table></div>
+<p>前版誤把 <code>BGMOPEN1Y.csv</code> 當成「在營超商」。<strong>它其實是歷來已歇業的營業人名冊。</strong></p>
+<p><strong>怎麼發現的</strong>:把本專案自抓的 14,077 家現營門市地址正規化後,與該檔比對,<strong>只有 0.6% 對得上</strong>——一份宣稱是在營超商的檔案,竟然幾乎不含任何一家現在還開著的店。四項獨立佐證隨即確認:</p>
+<ul>
+<li>該檔含<strong>福客多</strong> 326 家,一個 2007 年就被全家併掉、早已不存在的品牌;</li>
+<li><strong>來來超商(OK)</strong> 該檔 1,612 家 vs 實際現營 370 家;<strong>統一超商</strong> 2,421 vs 7,362 家;</li>
+<li>設立日期分布<strong>逐年遞減</strong>(民國 96 年 1,081 筆 → 115 年 47 筆),與在營母體的形狀相反;</li>
+<li>換用 <code>BGMOPEN1.csv</code> 後,同一套地址比對的重合率從 0.6% 跳到 <strong>58.6%</strong>。</li>
+</ul>
+<p><strong>更正後的影響</strong>:</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>受影響的主張</th>
+<th>前版(錯)</th>
+<th>更正後</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>flow 效標</td>
+<td>未通過(p = 0.44)</td>
+<td><strong>邊際通過</strong>(p = 0.0275),但控制期初供給後消失</td>
+</tr>
+<tr>
+<td>林口區超商密度</td>
+<td>每萬人 5.7(全國中位 7.1)</td>
+<td>每萬人 <strong>10.27</strong>(中位 9.20)—— <strong>高於</strong>中位</td>
+</tr>
+<tr>
+<td>「稅籍檔獨立指認林口是白地」</td>
+<td>成立</td>
+<td><strong>不成立</strong>,已刪除,改以歇業率重新論述</td>
+</tr>
+<tr>
+<td>§1b/§1c 的「stock」欄</td>
+<td>標為在營存量</td>
+<td>數字全部正確,但<strong>應標為 closure(歷來已歇業)</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>最後一列值得說明:§1b/§1c 的計算本身沒有錯,錯的是標籤。那些係數(β = +0.239、χ² = 210.0、SE 膨脹 2.22×)算的一直是<strong>已歇業超商</strong>的分布,所以更正只需改名,不需改數。這反而讓村里級章節有了新的意義——見 §1b。</p>
+<p><strong>還沒補回來的</strong>:在營檔 24,488 筆地址的 TGOS 定位尚未完成(配額 10,000 筆/日,約需 3 日),故 <strong>stock 與 flow 目前只有鄉鎮級結果</strong>,村里級僅 closure 一項。這是已知缺口,不是結論。</p>
+<hr />
+<h2 id="s1">摘要</h2>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>問題</th>
+<th>方法</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>demand_score 有外部效度嗎?</td>
+<td>財政部稅籍超商 × 負二項 GLM(log 人口 offset)</td>
+<td><strong>stock 通過 / closure 通過 / flow 邊際通過</strong>(控制供給後消失)</td>
+</tr>
+<tr>
+<td>1b</td>
+<td>上一格會不會只是尺度太粗?</td>
+<td>closure 效標推到 7,708 村里(分析原生尺度)</td>
+<td><strong>不是</strong>:效果更強(χ² 32.6 → 210.0)</td>
+</tr>
+<tr>
+<td>1c</td>
+<td>把村里當獨立觀測,罰得多重?</td>
+<td>Moran's I 診斷 + 鄉鎮層 cluster-robust SE</td>
+<td>SE 膨脹 2.22×,<strong>但結論不翻盤</strong>(p = 4.2e-14)</td>
+</tr>
+<tr>
+<td>1d</td>
+<td>白地是沒人試過,還是試過而退出?</td>
+<td>在營 × 已歇業兩檔交叉分類到村里</td>
+<td><strong>30.1% 的空白村里曾有店退出</strong>,且需求顯著較高</td>
+</tr>
+<tr>
+<td>2</td>
+<td>蝦皮是否貼著競爭網開?</td>
+<td>cross-K,虛無 = 人口加權隨機</td>
+<td><strong>共位,且是街廓尺度</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>門市容量不等價會翻盤嗎?</td>
+<td>E2SFCA 相對供給權重掃描</td>
+<td><strong>不會</strong>(ρ ≥ 0.987)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2 id="s2">1. 外部效標驗證:demand_score vs 財政部營業稅籍超商</h2>
+<figure><img src="../progress_reports/figures/p1_external_validation.png" alt="外部驗證" loading="lazy"><figcaption>外部驗證</figcaption></figure>
+<h3 id="s3">為什麼需要這一步</h3>
+<p><code>demand_score</code> 是本專案自建的合成指標(人口、所得、年齡結構等加權)。內部一致性(W2 的相關網絡)<strong>不等於</strong>外部有效性——指標自己跟自己合理,不代表它指到的地方真的有零售需求。故取一份<strong>完全獨立、非本專案產出</strong>的資料當效標:財政部營業(稅籍)登記檔中行業代號 <code>4711xx</code> 的超商。這是業者用真金白銀開店留下的紀錄,與本專案的任何輸入變數都無關。</p>
+<blockquote>
+<p><strong>來源</strong>:財政部財政資訊中心「營業(稅籍)登記資料」,2026-07 快照。在營 <code>BGMOPEN1.csv</code>(data.gov.tw #9400)、已歇業 <code>BGMOPEN1Y.csv</code>(#75141)、停業 <code>BGMOPEN1X.csv</code>(#75140)。已歇業檔的地址以內政部 TGOS 批次比對定位,22,439/22,747 成功(98.6%);在營檔的定位仍在進行中。效標與其餘所有圖層的完整出處見 <a href="../docs/DATA_SOURCES.md"><code>docs/DATA_SOURCES.md</code></a>。</p>
+</blockquote>
+<p><strong>檔案身分的正向確認</strong>:在營稅籍超商的鄉鎮每萬人密度,與本專案自抓四大超商的每萬人密度 Spearman <strong>ρ = 0.847</strong>。兩份來源完全獨立(一份是報稅、一份是官網爬蟲),這個吻合度同時驗證了稅籍檔的身分與本專案門市圖層的完整性。</p>
+<h3 id="s4">設計:一份資料,三個問題</h3>
+<p>拆成兩個狀態檔後,同一個 demand_score 可以被問三個<strong>意義不同</strong>的問題:</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>效標</th>
+<th>問的是</th>
+<th>定義</th>
+<th>家數</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>stock</strong></td>
+<td>業者<strong>現在</strong>開在哪</td>
+<td>在營超商(2026-07 快照)</td>
+<td>24,487(鄉鎮比對成功 100.0%)</td>
+</tr>
+<tr>
+<td><strong>flow</strong></td>
+<td>業者<strong>近年新</strong>開在哪</td>
+<td>民國 110–115 年新設<strong>且存活至今</strong>,且為新地點</td>
+<td>7,499</td>
+</tr>
+<tr>
+<td><strong>closure</strong></td>
+<td>業者<strong>歷來試過</strong>哪裡</td>
+<td>歷來已歇業超商</td>
+<td>22,719(99.9%)</td>
+</tr>
+</tbody>
+</table></div>
+<p>再加一個比率型的問法:</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>效標</th>
+<th>問的是</th>
+<th>定義</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>歇業率</strong></td>
+<td>開了以後<strong>收不收得掉</strong></td>
+<td>已歇業 ÷(已歇業 + 在營),二項 GLM(logit)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>模型</strong>:負二項 GLM,<code>log(人口)</code> 為 offset。店數本來就隨人口等比例成長,不先扣掉就只是在測「人多的地方店多」這種廢話;offset 讓係數的意義變成「<strong>扣掉人口規模後</strong>,demand_score 是否還有額外解釋力」。以巢狀模型 LR 檢定比較 offset-only vs offset + demand_score。</p>
+<p><strong>兩個必須先處理的干擾</strong>:</p>
+<ul>
+<li><strong>重複登記</strong>:加盟轉手/改組會在同一地址產生新統編與新設立日期。不排除的話,「新設店」會被灌水在<strong>本來就有店</strong>的地方,正好是最會污染結論的方向。期初前的同址登記<strong>同時取自在營檔與已歇業檔</strong>(只查在營檔會漏掉「舊店收掉、新統編接手」這種最常見的型態)。實測民國 110+ 登記 8,126 筆中有 627 筆(7.7%)同址在期初前已有登記→ 排除,得 7,499。</li>
+<li><strong>內生的飽和度</strong>:flow 模型要控制「期初供給是否已飽和」,但當期存量本身<strong>含</strong>新設店。故改用民國 110 年<strong>之前</strong>設立的店數(<code>n_pre</code>)構造飽和度,取得正確的時序先後。</li>
+</ul>
+<h3 id="s5">結果(368 鄉鎮)</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>效標</th>
+<th>每萬人中位</th>
+<th>Spearman ρ</th>
+<th>NB-GLM β(每 SD)</th>
+<th>LR χ²</th>
+<th>p</th>
+<th>判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>stock</strong></td>
+<td>9.20</td>
+<td><strong>+0.520</strong></td>
+<td><strong>+0.177</strong>(×1.19)</td>
+<td>9.8</td>
+<td><strong>0.00172</strong></td>
+<td><strong>通過</strong></td>
+</tr>
+<tr>
+<td>flow</td>
+<td>2.96</td>
+<td>+0.306</td>
+<td>+0.130(×1.14)</td>
+<td>4.9</td>
+<td>0.0275</td>
+<td>邊際通過</td>
+</tr>
+<tr>
+<td><strong>closure</strong></td>
+<td>7.11</td>
+<td><strong>+0.620</strong></td>
+<td><strong>+0.339</strong>(×1.40)</td>
+<td>32.6</td>
+<td><strong>1.1e-08</strong></td>
+<td><strong>通過</strong></td>
+</tr>
+<tr>
+<td>歇業率</td>
+<td>0.446</td>
+<td>+0.340</td>
+<td>+0.064(OR 1.066)</td>
+<td>43.1</td>
+<td><strong>5.3e-11</strong></td>
+<td>通過(<strong>方向反直覺</strong>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>flow 加入期初飽和度後(M2):β_demand = <strong>+0.084(p = 0.177)</strong>、β_飽和 = +0.103(p = 0.154),LR χ² = 2.25(p = 0.133),AIC 2440 → 2440。<strong>加了控制變數就解釋不動了。</strong></p>
+<h3 id="s6">解讀 —— 這是本階段最重要的三句話</h3>
+<blockquote>
+<p><strong>一、demand_score 抓得到需求「存量」在哪(stock 通過、closure 更強),但只勉強沾得上業者的短期展店「流量」,且一旦控制期初供給密度就消失。</strong>
+因此本專案的白地清單應被解讀為<strong>規範性建議</strong>(依需求與可及性,該往哪開),<strong>而非對產業行為的描述</strong>(業者實際上往哪開)。這兩者不同,而且差異正是機會所在。</p>
+<p><strong>二、closure 的係數比 stock 更大(+0.339 vs +0.177)。</strong>
+「業者歷來試過哪裡」比「業者現在在哪」更貼合 demand_score。這其實合理:現況存量是需求與<strong>汰換</strong>兩股力量的殘餘,歷來登記(開 + 收)才是完整的「試過」紀錄。</p>
+<p><strong>三、需求越高的鄉鎮,歇業率</strong>反而<strong>越高</strong>(五分位 0.361 → 0.494,單調)。
+這一格最容易被誤讀,所以講清楚:<strong>demand_score 量的是零售活動強度,不是存活機率。</strong>它能告訴你哪裡值得試,<strong>不能</strong>告訴你試了會不會活。高需求地區是「開得多、也收得多」。任何把本專案的白地分數當成「開店成功率預測」的用法,都是誤用。</p>
+</blockquote>
+<figure><img src="../progress_reports/figures/p1_village_validation.png" alt="多重效標" loading="lazy"><figcaption>多重效標</figcaption></figure>
+<h3 id="s7">林口區:一個必須更正的例子</h3>
+<p>前版寫「林口區需求全國第 2,每萬人在營超商只有 5.7 家(全國中位 7.1),稅籍檔獨立指認了同一塊白地」。<strong>這句話建立在錯誤的檔案上,已刪除。</strong></p>
+<p>用正確的在營檔重算,林口區的每萬人在營超商是 <strong>10.27 家</strong>,<strong>高於</strong>全國中位 9.20——林口不是超商荒漠。</p>
+<p>但同一份資料給了另一個更有意思的訊號:<strong>林口的歇業率 0.359,全國第 27 百分位</strong>,明顯低於中位 0.446。放在「高需求 → 高歇業率」的全國趨勢下,林口是個背離者:<strong>需求全國第 2,卻是少數「開了就活得下來」的市場。</strong></p>
+<blockquote>
+<p>更正後的論述因此變成:蝦皮在林口的缺口<strong>不是零售需求的缺口</strong>(超商密度不低),而是<strong>通路配置的缺口</strong>——蝦皮 21 個點對競爭 80 個點,這一格用的是本專案自抓的門市資料,不受此次更正影響,仍然成立。</p>
+</blockquote>
+<h3 id="s8">限制(必須跟結論一起讀)</h3>
+<ul>
+<li><strong>存活者偏誤</strong>:在營檔有設立日期、<strong>無歇業日期</strong>;已歇業檔<strong>連歇業日期都沒有</strong>,只有設立日期。故 flow 實為「新設<strong>且存活</strong>」,closure 是<strong>歷年累積</strong>、無法切期別。</li>
+<li><strong>搬遷無法辨識</strong>:同品牌隔一條街重開,會同時計入歇業與在營。故 closure 只能讀成「這個地點曾被試過」,不能讀成「這個地點做不起來」。</li>
+<li><strong>樣本稀薄</strong>:flow 的 7,499 個事件散在 368 個鄉鎮,檢力有限。「邊際通過」與「未通過」之間的距離,比看起來近。</li>
+<li><strong>尺度不匹配</strong>:鄉鎮遠大於門市集水區,鄉鎮內的空間異質性被平均掉了。closure 效標已於 §1b 推到村里級;<strong>stock 與 flow 待在營檔 TGOS 定位完成</strong>。</li>
+<li><strong>通路不同</strong>:超商 ≠ 蝦皮店到店。前者賣商品、後者收發包裹,需求驅動因子只是部分重疊。</li>
+</ul>
+<hr />
+<h2 id="s9">1b. closure 效標推到村里尺度</h2>
+<h3 id="s10">為什麼需要這一步</h3>
+<p>§1 的結論有一個現成的反駁:<strong>368 個鄉鎮遠大於門市 15 分鐘集水區</strong>,鄉鎮內的空間異質性被平均掉。把 22,437 筆已定位的已歇業稅籍店點對面接到村里,在<strong>與白地分析完全相同的空間單元</strong>上重跑,這條退路就消失了。模型與 §1 完全一致(負二項 GLM、<code>log(人口)</code> offset、巢狀 LR)。</p>
+<h3 id="s11">結果(7,708 村里,納入需求且人口 &gt; 0)</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>效標</th>
+<th>尺度</th>
+<th>β_demand(每 SD)</th>
+<th>LR χ²</th>
+<th>p</th>
+<th>Spearman ρ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>closure</td>
+<td>鄉鎮(368)</td>
+<td>+0.339</td>
+<td>32.6</td>
+<td>1.1e-08</td>
+<td>+0.620</td>
+</tr>
+<tr>
+<td><strong>closure</strong></td>
+<td><strong>村里(7,708)</strong></td>
+<td><strong>+0.239</strong>(×1.27)</td>
+<td><strong>210.0</strong></td>
+<td><strong>1.4e-47</strong></td>
+<td><strong>+0.464</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>村里級樣本:已歇業 22,173 家,每萬人中位 6.34,<strong>33.8% 的村里從無任何超商歇業紀錄</strong>。</p>
+<p><strong>效果不減反增</strong>(χ² 32.6 → 210.0)。細到原生尺度後結論更強,「鄉鎮太粗」不是可用的反駁。但 χ² = 210、p = 1.4e-47 這種數字本來就該被懷疑,所以接著做 §1c。</p>
+<blockquote>
+<p><strong>待補</strong>:stock 與 flow 的村里級版本需要在營檔 24,488 筆地址的 TGOS 座標,目前配額限制下約需 3 日。腳本已寫好(<code>validate_taxreg_village.py</code>),座標到齊後直接重跑即可補上這兩列。</p>
+</blockquote>
+<hr />
+<h2 id="s12">1c. 空間自相關:把 7,708 個村里當獨立觀測,罰得有多重?</h2>
+<figure><img src="../progress_reports/figures/p1_spatial_diagnostics.png" alt="空間自相關診斷" loading="lazy"><figcaption>空間自相關診斷</figcaption></figure>
+<h3 id="s13">為什麼需要這一步</h3>
+<p>§1b 的 GLM 假設觀測彼此獨立,但村里明顯不是:相鄰村里的店數與需求都高度相似。殘差若有空間自相關,標準誤會被低估、p 值會過小 —— 這是村里級結論最容易被打的一點,而且<strong>打得中</strong>。</p>
+<p><strong>權重</strong>:KNN k = 8、row-standardized,以村里代表點的 haversine 距離取鄰居。不用 queen contiguity 的理由是<strong>金門/馬祖/澎湖/小琉球的村里在 contiguity 下沒有鄰居</strong>,而離島正是白地 B 的核心,不能在診斷階段被排除。代價是離島鄰居連結跨海、屬人為指定,故一併跑 k = 4 / 12 確認結論不靠 k 的選擇。</p>
+<h3 id="s14">診斷:Moran's I(999 次排列)</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>變數</th>
+<th>n</th>
+<th>Moran's I</th>
+<th>z</th>
+<th>p</th>
+<th>k=4/12 區間</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>需求分數(模型輸入)</td>
+<td>7,708</td>
+<td>+0.683</td>
+<td>124.2</td>
+<td>0.001</td>
+<td>+0.662 … +0.704</td>
+</tr>
+<tr>
+<td><strong>白地 A 人均服務不足</strong></td>
+<td>7,327</td>
+<td><strong>+0.646</strong></td>
+<td>118.3</td>
+<td>0.001</td>
+<td>+0.612 … +0.691</td>
+</tr>
+<tr>
+<td>白地 B 絕對覆蓋不足</td>
+<td>7,708</td>
+<td>+0.363</td>
+<td>67.6</td>
+<td>0.001</td>
+<td>+0.336 … +0.398</td>
+</tr>
+<tr>
+<td>稅籍已歇業超商每萬人店數</td>
+<td>7,708</td>
+<td>+0.195</td>
+<td>37.2</td>
+<td>0.001</td>
+<td>+0.179 … +0.203</td>
+</tr>
+<tr>
+<td><strong>closure M1 Pearson 殘差</strong></td>
+<td>7,708</td>
+<td><strong>+0.154</strong></td>
+<td>28.5</td>
+<td><strong>0.001</strong></td>
+<td>+0.138 … +0.161</td>
+</tr>
+</tbody>
+</table></div>
+<p>兩個獨立的收穫:</p>
+<ol>
+<li><strong>白地 A 的 I = +0.646 把「林口/龜山連片」從肉眼印象變成統計量。</strong>這對商業解讀有直接意義:白地是<strong>成片</strong>的,所以一店可同時惠及多個相鄰村里—— W3 加密試算中「林口一店惠及多里、效率高故早期即被選入」的觀察,在這裡有了量化依據。</li>
+<li><strong>模型殘差仍有空間自相關(I = +0.154,p = 0.001)。</strong> 樸素標準誤確定低估,必須修。</li>
+</ol>
+<h3 id="s15">修正:鄉鎮層 cluster-robust 標準誤</h3>
+<p>點估計完全不變,只換共變異數估計(368 個鄉鎮為 cluster)。注意 <strong>cluster-robust 下概似值不再是正確的概似,巢狀 LR 檢定失效</strong>,故改報 Wald z。</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th>係數</th>
+<th>β</th>
+<th>SE 樸素</th>
+<th>SE 穩健</th>
+<th>膨脹</th>
+<th>z</th>
+<th>p 穩健</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>closure M1</strong></td>
+<td>β_demand</td>
+<td><strong>+0.2393</strong></td>
+<td>0.0143</td>
+<td>0.0317</td>
+<td><strong>2.22×</strong></td>
+<td><strong>7.56</strong></td>
+<td><strong>4.2e-14</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>結論三句話</strong>:</p>
+<ul>
+<li><strong>樸素標準誤確實低估了,而且低估得不少</strong> —— SE 膨脹 <strong>2.22 倍</strong>,§1b 那個 p = 1.4e-47 是不該直接引用的。誠實的數字是 <strong>p = 4.2e-14</strong>。</li>
+<li><strong>但結論沒有翻盤。</strong> z = 7.56 仍遠超任何合理門檻;「demand_score 解釋得了業者歷來試過哪些村里」是本專案目前最硬的一格。</li>
+<li><strong>這一格是可以拿去講的,§1 的 flow 那一格不是。</strong> 兩者的強度差了 10 個數量級以上,報告裡不應該用同一種語氣陳述。</li>
+</ul>
+<blockquote>
+<p><strong>沒有做的事</strong>:這裡只修了<strong>推論</strong>(標準誤),沒有改<strong>模型</strong>。完整做法是空間落後/空間誤差模型(SAR/SEM)或 CAR 隨機效應,那會改變點估計本身。以本專案「檢定既有結論是否站得住」的目的而言,cluster-robust 是成本最低且足夠的一步;若要主張因果或做預測,需要前者。</p>
+</blockquote>
+<hr />
+<h2 id="s16">1d. 白地成因:沒有取貨點的地方,是沒人試過,還是試過而退出?</h2>
+<figure><img src="../progress_reports/figures/p1_whitespace_closure.png" alt="白地成因" loading="lazy"><figcaption>白地成因</figcaption></figure>
+<h3 id="s17">為什麼需要這一步</h3>
+<p>前面所有白地分析只看得到<strong>現況</strong>——某村里今天有幾家店。但現況有兩種來歷:<strong>從來沒有業者進去開過</strong>,或是<strong>開過而且已經退出</strong>。兩者對拓點的意涵完全相反:第一種是尚未被檢定的機會,第二種是已經被市場否決過一次的地點。</p>
+<p>在營檔與已歇業檔分開之後,這個區分<strong>可以直接量出來</strong>,而且是本專案原本缺的一塊。</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>圖層</th>
+<th>內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>現況供給</td>
+<td>本專案自抓四大超商 14,077 家 + 蝦皮店到店 3,493 家(點對面接村里)</td>
+</tr>
+<tr>
+<td>歷史退出</td>
+<td>稅籍已歇業超商 22,437 家(TGOS 定位後點對面接村里)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s18">結果一:白地的四種來歷</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>來歷</th>
+<th>村里數</th>
+<th>佔比</th>
+<th>人口</th>
+<th>需求中位</th>
+<th>現有蝦皮點</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>有店·有過汰換</td>
+<td>4,276</td>
+<td>55.5%</td>
+<td>1,829 萬</td>
+<td>+0.386</td>
+<td>3,125</td>
+</tr>
+<tr>
+<td><strong>空白·從未有過</strong></td>
+<td><strong>1,913</strong></td>
+<td><strong>24.8%</strong></td>
+<td>197 萬</td>
+<td><strong>−0.766</strong></td>
+<td>46</td>
+</tr>
+<tr>
+<td><strong>空白·試過但退出</strong></td>
+<td><strong>823</strong></td>
+<td><strong>10.7%</strong></td>
+<td>148 萬</td>
+<td><strong>−0.303</strong></td>
+<td>161</td>
+</tr>
+<tr>
+<td>有店·未見退出</td>
+<td>696</td>
+<td>9.0%</td>
+<td>132 萬</td>
+<td>−0.444</td>
+<td>108</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p><strong>現在完全沒有任何超商的 2,736 個村里裡,823 個(30.1%,涵蓋 148 萬人)曾經有過而且收掉了。</strong> 剩下 1,913 個(69.9%,197 萬人)從未有過任何登記。</p>
+</blockquote>
+<h3 id="s19">結果二:兩種空白的需求並不一樣</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>空白類型</th>
+<th>n</th>
+<th>demand_score 中位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>從未有過</td>
+<td>1,913</td>
+<td><strong>−0.766</strong></td>
+</tr>
+<tr>
+<td>試過但退出</td>
+<td>823</td>
+<td><strong>−0.303</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Mann–Whitney U 雙尾 <strong>p = 1.2e-127</strong>。</p>
+<blockquote>
+<p><strong>這是本節最重要的一句話:「現在沒店」不能一律當成「需求不足」。</strong>
+退出過的那一群村里,需求中位明顯<strong>高於</strong>從未有過的那一群。也就是說,這 823 個村里的空白,不是因為沒人看得上,而是有人看上了、試了、然後沒撐住。對它們開的處方應該跟「從未有過」那 1,913 個完全不同——前者要問「上次為什麼收掉、這次有什麼不一樣」(店型、成本結構、合作對象),後者才是「純粹尚未被檢定的機會」。</p>
+</blockquote>
+<h3 id="s20">結果三:我們推薦的地點,是不是市場已經否決過的地點?</h3>
+<p>歇業率 = 已歇業 ÷(已歇業 + 現有),<strong>全體村里中位 0.611</strong>。單看「曾有歇業」的比例會誤導(店多的地方幾乎必然曾有歇業),歇業率才可跨地區比較。</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>清單</th>
+<th>n</th>
+<th>現無超商</th>
+<th>曾有歇業</th>
+<th>歇業率中位</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MCLP 30 點</td>
+<td>30</td>
+<td>60.0%</td>
+<td>20.0%</td>
+<td><strong>0.000</strong> ⚠</td>
+</tr>
+<tr>
+<td>加密前 50 點</td>
+<td>50</td>
+<td>34.0%</td>
+<td>54.0%</td>
+<td>0.500</td>
+</tr>
+<tr>
+<td>白地 B 絕對覆蓋不足 Top200</td>
+<td>200</td>
+<td>10.0%</td>
+<td>82.5%</td>
+<td>0.500</td>
+</tr>
+<tr>
+<td>白地 A 人均服務不足 Top200</td>
+<td>200</td>
+<td>4.5%</td>
+<td>96.0%</td>
+<td>0.577</td>
+</tr>
+</tbody>
+</table></div>
+<p>四份清單的歇業率中位<strong>都低於全體中位 0.611</strong>。表面上是好消息:我們推薦的不是市場已經否決過的地點。</p>
+<blockquote>
+<p><strong>⚠ 但 MCLP 那一格必須加註,否則是自我恭維。</strong>MCLP 30 點的歇業率中位是 0.000,不是因為在當地被驗證過可行,而是因為<strong>其中 16 點根本沒有任何超商登記史</strong>(<code>n_ever</code> 平均 1.00、中位 0、最大 6)。分母極小的比率不該當成證據。誠實的說法是:<strong>MCLP 選出的是「連超商都還沒去過」的地方</strong>——這與 MCLP 的目標函數(最大化未覆蓋人口)完全一致,但也代表這 16 點缺乏任何在地商業可行性的外部佐證,落地前必須逐點實勘。</p>
+</blockquote>
+<h3 id="s21">限制</h3>
+<ul>
+<li><strong>歇業檔沒有歇業日期</strong>,只有設立日期。故「曾經退出」是<strong>歷年累積</strong>、不能切期別,也就無法區分「三十年前收的」與「去年收的」。</li>
+<li><strong>無法辨別搬遷</strong>:同品牌隔一條街重開,會同時計入歇業與在營。</li>
+<li><strong>點對面接合的定位誤差</strong>:TGOS 定位到門牌,落在村里邊界上的點取其一(數量極少)。</li>
+</ul>
+<hr />
+<h2 id="s22">2. cross-K:蝦皮是不是貼著競爭取貨網開?</h2>
+<figure><img src="../progress_reports/figures/p1_crossk.png" alt="cross-K" loading="lazy"><figcaption>cross-K</figcaption></figure>
+<h3 id="s23">為什麼需要這一步</h3>
+<p>REPORT.md 與 README 都把「競爭密度高 = 需求已驗證」列為<strong>待檢驗假說</strong>。它的空間前提是:蝦皮開店的位置,確實比「單純跟著人口走」更貼近競爭門市。這個前提可以檢定。</p>
+<h3 id="s24">設計</h3>
+<pre><code>K12(r) = |A| / (n1·n2) · ΣΣ 1(d_ij ≤ r)      蝦皮 i × 競爭 j
+L12(r) = sqrt(K12/π);報 L12(r) − r
+</code></pre>
+<p><strong>虛無假設不是 CSR。</strong> 兩個圖層都強烈跟著人口走,拿均勻隨機當虛無,必然得到「極度聚集」這種毫無資訊的結論。這裡的虛無是<strong>「蝦皮只是按人口分布撒點」</strong>:固定競爭門市,把 3,493 個蝦皮點重抽為人口加權隨機點(先依人口機率抽村里,再在該村里多邊形內均勻取一點),跑 199 次取包絡(199 → 雙尾 α = 0.01)。</p>
+<p><strong>邊界修正</strong>:不做解析邊界修正。觀測與模擬用<strong>完全相同的窗形與同一套未修正估計量</strong>,邊界效應在兩邊同向作用而抵銷,對比仍有效;代價是 cross-K 的絕對值不可跨研究比較。</p>
+<h3 id="s25">結果(蝦皮 3,493 × 競爭 14,077;窗面積 36,689 km²)</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>r (km)</th>
+<th>每家蝦皮店 r 內平均競爭店數</th>
+<th>人口虛無預期</th>
+<th>比值</th>
+<th>訊號</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.25</td>
+<td>2.9</td>
+<td>1.6</td>
+<td><strong>1.79×</strong></td>
+<td>共位</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>9.0</td>
+<td>6.1</td>
+<td>1.47×</td>
+<td>共位</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>28.2</td>
+<td>21.9</td>
+<td>1.29×</td>
+<td>共位</td>
+</tr>
+<tr>
+<td>2.0</td>
+<td>88.6</td>
+<td>74.3</td>
+<td>1.19×</td>
+<td>共位</td>
+</tr>
+<tr>
+<td>5.0</td>
+<td>407.7</td>
+<td>357.0</td>
+<td>1.14×</td>
+<td>共位</td>
+</tr>
+<tr>
+<td>10.0</td>
+<td>1,132.4</td>
+<td>1,009.1</td>
+<td>1.12×</td>
+<td>共位</td>
+</tr>
+</tbody>
+</table></div>
+<p>全部 12 個半徑的觀測值皆高於包絡上界,MC p = 0.01(199 次模擬可達的最小值)。</p>
+<blockquote>
+<p><strong>對競爭圖層定義的穩健性</strong>:萊爾富 1,842 家併入後(競爭 12,235 → 14,077,+15.1%),12 個半徑的比值與訊號<strong>逐格不變</strong>(250 m 為 1.788 → 1.785)。共位結論不取決於納入哪幾家通路。</p>
+</blockquote>
+<h3 id="s26">解讀</h3>
+<p>超額共位由 250 m 的 <strong>1.79×</strong> 單調衰減到 10 km 的 1.12×,表示這是<strong>街廓尺度</strong>現象,不是縣市尺度的巧合——蝦皮選點是在<strong>具體路口與商圈</strong>層級貼著競爭門市,而不只是「都在人多的縣市」。</p>
+<p><strong>但這只證明了假說的空間前提,不等於證明假說。</strong> 共位可以有三種解釋:</p>
+<ol>
+<li>需求已驗證(競爭店存在 = 該點位有取貨需求) — 假說本身;</li>
+<li>雙方都在追逐同一批交通節點、街廓與店面供給(共同因,非因果);</li>
+<li>蝦皮直接以競爭門市清單為選址依據(模仿策略)。</li>
+</ol>
+<p>本檢定<strong>無法區辨這三者</strong>。要區辨需要進退場的時序資料(誰先到)或包裹量資料,本專案都沒有。故 README 的用詞紀律維持不變:仍稱「待檢驗假說」。</p>
+<hr />
+<h2 id="s27">3. 容量加權 E2SFCA:門市不等價會翻盤嗎?</h2>
+<h3 id="s28">為什麼需要這一步</h3>
+<p>主分析令 <code>S_j = 1</code>,即智取店(3,016 家自助取件櫃)與一般店(477 家店員收發)供給能力等價。這是 README 明列的限制。台灣<strong>沒有公開的門市取貨容量資料</strong>,所以這裡不宣稱真值,只做<strong>情境檢定</strong>。</p>
+<h3 id="s29">設計</h3>
+<p><code>S_j = w_智取</code>(智取店)/ <code>1.0</code>(一般店),<code>w_智取 ∈ {0.6, 0.8, 1.0, 1.2}</code>,1.0 即主分析。</p>
+<p><strong>為何只掃相對權重</strong>:E2SFCA 的 <code>A_i</code> 對 <code>S_j</code> <strong>齊次縮放不變</strong>——全部門市同乘 c,則 <code>R_j</code>、<code>A_i</code> 皆同乘 c,百分位與排序完全不動。故唯一有影響的是兩型門市的<strong>相對</strong>容量,絕對水準無意義。</p>
+<p><strong>影響範圍也有限</strong>:<code>ws_absolute</code> 與 MCLP 建立在<strong>行車時間</strong>上,與 <code>S_j</code> 無關,本檢定完全不會動到它們。受影響的只有人均鏡頭(<code>ws_percapita</code> 與 <code>market_type</code>)。</p>
+<h3 id="s30">結果</h3>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>w_智取</th>
+<th>高優先村里數</th>
+<th>A_shopee 中位</th>
+<th>ws_percapita ρ vs 基準</th>
+<th>Top-50 重疊</th>
+<th>A_shopee ρ vs 基準</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.6</td>
+<td>564</td>
+<td>9.00e-05</td>
+<td>0.987</td>
+<td>0.90</td>
+<td>0.995</td>
+</tr>
+<tr>
+<td>0.8</td>
+<td>571</td>
+<td>1.14e-04</td>
+<td>0.998</td>
+<td>0.96</td>
+<td>0.999</td>
+</tr>
+<tr>
+<td><strong>1.0</strong>(主分析)</td>
+<td><strong>578</strong></td>
+<td>1.38e-04</td>
+<td>1.000</td>
+<td>1.00</td>
+<td>1.000</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>583</td>
+<td>1.62e-04</td>
+<td>0.999</td>
+<td>1.00</td>
+<td>1.000</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>基準列(w = 1.0)的 578 與主分析 <code>accessibility.py</code> 的「競爭已佔·高優先 = 578」完全吻合,腳本已對齊主分析的百分位母體定義。</p>
+</blockquote>
+<h3 id="s31">解讀</h3>
+<p>即使把智取店的供給能力砍到一般店的 <strong>0.6 倍</strong>(比任何合理猜測都極端),人均白地排名的 Spearman ρ 仍有 0.987、Top-50 重疊 90%,高優先村里數在 564–583 間(相對基準 ±2.5%)。<strong>容量假設不是結論的樞紐。</strong></p>
+<p>README 的限制條目因此可以從「未計容量」升級為「已計容量,並經情境檢定確認不影響排序」。</p>
+<hr />
+<h2 id="s32">產出檔</h2>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>檔案</th>
+<th>內容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>data/interim/cvs_taxreg_open.csv</code></td>
+<td>在營稅籍超商 24,488 筆(4711xx 篩出)</td>
+</tr>
+<tr>
+<td><code>data/interim/cvs_taxreg_2607.csv</code></td>
+<td>已歇業稅籍超商 22,747 筆</td>
+</tr>
+<tr>
+<td><code>data/interim/cvs_taxreg_susp.csv</code></td>
+<td>停業稅籍超商 499 筆</td>
+</tr>
+<tr>
+<td><code>data/processed/taxreg_town_validation.csv</code></td>
+<td>368 鄉鎮面板(stock/pre/flow/closed/susp 家數與密度、歇業率、飽和度)</td>
+</tr>
+<tr>
+<td><code>data/processed/taxreg_validation_stats.csv</code></td>
+<td>四個效標的 GLM 係數、LR 檢定、Spearman</td>
+</tr>
+<tr>
+<td><code>data/processed/taxreg_village_validation.csv</code></td>
+<td>7,708 村里面板(§1b);目前僅 closure 層</td>
+</tr>
+<tr>
+<td><code>data/processed/taxreg_validation_stats_village.csv</code></td>
+<td>村里級係數,含 cluster-robust 欄位</td>
+</tr>
+<tr>
+<td><code>data/processed/whitespace_closure.csv</code></td>
+<td>7,708 村里的白地成因四分類、歇業率(§1d)</td>
+</tr>
+<tr>
+<td><code>data/processed/whitespace_closure_stats.csv</code></td>
+<td>§1d 的所有統計量(含各推薦清單的歇業率中位)</td>
+</tr>
+<tr>
+<td><code>data/processed/spatial_diagnostics.csv</code></td>
+<td>Moran's I 逐變數 × k(8/4/12)的 I、E[I]、z、排列 p</td>
+</tr>
+<tr>
+<td><code>data/processed/spatial_robust_coefs.csv</code></td>
+<td>樸素 vs 鄉鎮層 cluster-robust 的 β / SE / 膨脹倍數 / Wald p</td>
+</tr>
+<tr>
+<td><code>data/processed/crossk_curve.csv</code></td>
+<td>12 個半徑的 L12−r、包絡、MC p、平均鄰居數</td>
+</tr>
+<tr>
+<td><code>data/processed/capacity_sensitivity.csv</code></td>
+<td>4 個容量情境的排名一致度</td>
+</tr>
+<tr>
+<td><code>data/interim/taxreg_open_tgos_upload_*.csv</code></td>
+<td>在營檔待定位地址的批次上傳檔,檔名即 id 區間</td>
+</tr>
+<tr>
+<td><code>data/raw/taxreg_tgos/</code>、<code>taxreg_open_tgos/</code></td>
+<td>TGOS 回傳結果;<strong>兩者不可混放</strong>(各自 id 都從 1 起算)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s33">重跑</h2>
+<pre><code class="language-bash">cd src/pipeline
+python validate_taxreg.py                 # 外部驗證(首次會從三個稅籍檔篩出超商)
+python validate_taxreg.py --tgos open     # 產生在營檔的 TGOS 上傳檔(自動略過已定位的 id)
+python validate_taxreg.py --tgos closed   # 同上,已歇業檔
+python validate_taxreg_village.py         # §1b 村里級(需先回收 TGOS 座標)
+python whitespace_closure.py              # §1d 白地成因
+python spatial_diagnostics.py             # §1c Moran's I + cluster-robust 重估
+python crossk.py                          # cross-K(199 次模擬,約數分鐘)
+python capacity_sensitivity.py            # 容量情境
+
+cd ../viz
+python validation_plot.py
+python village_validation_plot.py
+python spatial_diag_plot.py
+python whitespace_closure_plot.py
+python crossk_plot.py
+</code></pre>
+<h2 id="s34">待辦</h2>
+<ul>
+<li>[ ] <strong>TGOS 定位在營檔 24,488 筆地址</strong>(配額 10,000 筆/日,約 3 日);完成後 §1b 補上 stock/flow 村里級結果</li>
+<li>[ ] TGOS 回收剩餘 308 筆已歇業稅籍座標(已完成 22,439 / 98.6%);餘者多為異體字/無門牌,可定位空間有限</li>
+<li>[ ] 進場 hazard / 退場存活分析(需多期快照;稅籍檔無歇業日期,故已建立每週門市快照的動機)</li>
+<li>[ ] §1d 的 823 個「試過但退出」村里,逐個比對退出品牌與現況通路,判斷是否為搬遷</li>
+</ul></article>
+</div>
+
+<footer><div class="wrap"><div class="row">
+  <span>五個可證偽的檢定 · 原始 markdown 見 progress_reports/P1_VALIDATION.md</span>
+  <span class="sp"></span>
+  <a href="story.html">專案導讀</a>
+  <a href="index.html">互動地圖</a>
+  <a href="report.html">成果總報告</a>
+  <a href="validation.html">驗證專章</a>
+</div></div></footer>
+
+<script>
+// 捲動時把目錄上的目前章節點亮
+const links = [...document.querySelectorAll('#toc a')];
+const targets = links.map(a => document.getElementById(a.hash.slice(1)));
+const io = new IntersectionObserver(es => {
+  es.forEach(e => {
+    if (!e.isIntersecting) return;
+    const i = targets.indexOf(e.target);
+    links.forEach((a, k) => a.classList.toggle('on', k === i));
+  });
+}, {rootMargin: '-70px 0px -75% 0px'});
+targets.forEach(t => t && io.observe(t));
+</script>
+</body>
+</html>

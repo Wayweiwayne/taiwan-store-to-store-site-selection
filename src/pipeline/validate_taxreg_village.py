@@ -16,9 +16,10 @@ from __future__ import annotations
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from config import PROCESSED
-from validate_taxreg import (FLOW_FROM_ROC, _norm, extract_cvs_from_taxreg,
+from validate_taxreg import (FLOW_FROM_ROC, _lr, _norm, extract_cvs_from_taxreg,
                              fit_nb, load_tgos_results, report)
 
 
@@ -32,12 +33,19 @@ def village_panel() -> gpd.GeoDataFrame:
     return g
 
 
-def locate_taxreg(g: gpd.GeoDataFrame) -> pd.DataFrame:
-    """稅籍店 → VILLCODE(點在面內)。回傳含 roc_year / addr_n 的已定位店。"""
-    tax = extract_cvs_from_taxreg().reset_index(drop=True)
+def locate_taxreg(g: gpd.GeoDataFrame, kind: str = "open") -> pd.DataFrame:
+    """稅籍店 → VILLCODE(點在面內)。回傳含 roc_year / addr_n 的已定位店。
+
+    id 由該 kind 的稅籍檔列序產生,必須與 `prepare_tgos_upload` 用同一份快取,
+    否則 TGOS 結果會接到別家店上。
+    """
+    tax = extract_cvs_from_taxreg(kind).reset_index(drop=True)
     tax.insert(0, "id", range(1, len(tax) + 1))
-    geo = load_tgos_results()[["id", "lon", "lat"]]
+    geo = load_tgos_results(kind)[["id", "lon", "lat"]]
     tax = tax.merge(geo, on="id", how="inner")
+    if tax.empty:
+        return pd.DataFrame(columns=list(tax.columns) + ["VILLCODE", "roc_year",
+                                                         "addr_n"])
 
     pts = gpd.GeoDataFrame(tax, geometry=gpd.points_from_xy(tax["lon"], tax["lat"]),
                            crs="EPSG:4326").to_crs(g.crs)
@@ -50,27 +58,97 @@ def locate_taxreg(g: gpd.GeoDataFrame) -> pd.DataFrame:
     return out
 
 
+def _locate(g: gpd.GeoDataFrame, kind: str) -> pd.DataFrame:
+    tax = locate_taxreg(g, kind)
+    n_all = len(extract_cvs_from_taxreg(kind))
+    if tax.empty:
+        print(f"[{kind}] 尚無 TGOS 座標(共 {n_all:,} 筆待定位),本層跳過")
+        return tax
+    inside = tax["VILLCODE"].notna()
+    print(f"[{kind}] 稅籍超商 {n_all:,} 筆:TGOS 定位 {len(tax):,} "
+          f"({len(tax) / n_all:.1%})、落在村里內 {inside.sum():,} "
+          f"({inside.sum() / n_all:.1%})")
+    return tax[inside].copy()
+
+
+def closure_criterion(v: pd.DataFrame) -> dict:
+    """村里級 closure 效標:歷來已歇業超商密度 ~ demand_score(NB-GLM)。
+
+    在營檔尚未定位完成前,這是唯一能在原生尺度上跑的稅籍效標。它問的是
+    「業者歷來試過哪裡」——一家店開了又收,仍然證明當時有人判斷該地值得試。
+    村里殘差有空間相依,故同時報鄉鎮層 cluster-robust 的 Wald 檢定。
+    """
+    v["demand_z"] = ((v["demand_score"] - v["demand_score"].mean())
+                     / v["demand_score"].std())
+    z = v["demand_z"].to_numpy()
+    y = v["n_closed"].to_numpy(dtype=float)
+    logpop = np.log(v["population"].to_numpy())
+    rate = y / v["population"].to_numpy() * 1e4
+    town = (v["COUNTYNAME"] + v["TOWNNAME"]).to_numpy()
+
+    m0 = fit_nb(y, None, logpop)
+    m1 = fit_nb(y, z.reshape(-1, 1), logpop)
+    chi2, p = _lr(m0, m1)
+    mr = fit_nb(y, z.reshape(-1, 1), logpop, groups=town)
+    rho, prho = stats.spearmanr(z, rate)
+    print(f"\n=== closure:歷來已歇業超商(村里級)===")
+    print(f"  總量 {y.sum():,.0f} 家 / {len(y):,} 村里;每萬人中位 {np.median(rate):.2f}"
+          f";無歇業紀錄村里 {(y == 0).mean():.1%}")
+    print(f"  [M1] ~ demand   β = {m1.params[1]:+.4f} (×{np.exp(m1.params[1]):.3f}/SD)"
+          f"  LR χ²={chi2:.1f}, p={p:.3g}")
+    print(f"       Spearman ρ = {rho:+.3f} (p={prho:.3g})")
+    print(f"  [cluster-robust,368 鄉鎮] SE {m1.bse[1]:.4f} → {mr.bse[1]:.4f}"
+          f"(膨脹 {mr.bse[1] / m1.bse[1]:.2f}×),Wald z={mr.tvalues[1]:.2f}, "
+          f"p={mr.pvalues[1]:.3g}")
+    return {"criterion": "closure:歷來已歇業超商(村里)", "total": float(y.sum()),
+            "n_unit": int(len(y)), "m1_beta_demand": float(m1.params[1]),
+            "m1_lr_chi2": float(chi2), "m1_lr_p": float(p),
+            "spearman_rho": float(rho), "spearman_p": float(prho),
+            "se_naive": float(m1.bse[1]), "se_cluster": float(mr.bse[1]),
+            "se_inflation": float(mr.bse[1] / m1.bse[1]),
+            "wald_z_cluster": float(mr.tvalues[1]),
+            "wald_p_cluster": float(mr.pvalues[1])}
+
+
 def main() -> None:
     g = village_panel()
-    tax = locate_taxreg(g)
-    n_all = len(extract_cvs_from_taxreg())
-    inside = tax["VILLCODE"].notna()
-    print(f"稅籍超商 {n_all:,} 筆:TGOS 定位 {len(tax):,} ({len(tax) / n_all:.1%})、"
-          f"落在村里內 {inside.sum():,} ({inside.sum() / n_all:.1%})")
-    tax = tax[inside].copy()
-
-    pre_addr = set(tax.loc[tax["roc_year"] < FLOW_FROM_ROC, "addr_n"])
-    is_new = (tax["roc_year"] >= FLOW_FROM_ROC) & ~tax["addr_n"].isin(pre_addr)
-    n_rereg = ((tax["roc_year"] >= FLOW_FROM_ROC) & tax["addr_n"].isin(pre_addr)).sum()
-    print(f"民國 {FLOW_FROM_ROC}+ 登記 {(tax['roc_year'] >= FLOW_FROM_ROC).sum():,} 筆,"
-          f"排除同址重複登記 {n_rereg:,} 筆 → 新地點 {is_new.sum():,} 筆")
+    tax = _locate(g, "open")
+    clo = _locate(g, "closed")
 
     v = g[g["include_in_demand"].fillna(False) & (g["population"] > 0)].copy()
     v = v.set_index("VILLCODE")
+    v["n_closed"] = clo.groupby("VILLCODE").size() if len(clo) else 0
+    if tax.empty:
+        # 在營檔的村里座標還沒到齊時,先用歇業層做一次村里級效標檢定並寫出,
+        # 讓白地成因分析可以先跑;stock/flow 兩欄待在營檔定位完成後補。
+        v["n_closed"] = v["n_closed"].fillna(0)
+        v = v.reset_index()
+        rows = [closure_criterion(v)]
+        v["closed_per_10k"] = v["n_closed"] / v["population"] * 1e4
+        v[["VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME", "population",
+           "demand_score", "demand_z", "n_closed", "closed_per_10k"]].to_csv(
+            PROCESSED / "taxreg_village_validation.csv",
+            index=False, encoding="utf-8-sig")
+        pd.DataFrame(rows).to_csv(
+            PROCESSED / "taxreg_validation_stats_village.csv",
+            index=False, encoding="utf-8-sig")
+        print(f"\n[written] {PROCESSED / 'taxreg_village_validation.csv'}"
+              f"(僅歇業層;在營層待 TGOS)")
+        print(f"[written] {PROCESSED / 'taxreg_validation_stats_village.csv'}")
+        return
+
+    pre_addr = (set(tax.loc[tax["roc_year"] < FLOW_FROM_ROC, "addr_n"])
+                | set(clo.loc[clo["roc_year"] < FLOW_FROM_ROC, "addr_n"]))
+    is_new = (tax["roc_year"] >= FLOW_FROM_ROC) & ~tax["addr_n"].isin(pre_addr)
+    n_rereg = ((tax["roc_year"] >= FLOW_FROM_ROC) & tax["addr_n"].isin(pre_addr)).sum()
+    print(f"民國 {FLOW_FROM_ROC}+ 登記 {(tax['roc_year'] >= FLOW_FROM_ROC).sum():,} 筆,"
+          f"排除同址舊登記 {n_rereg:,} 筆 → 新地點 {is_new.sum():,} 筆")
+
     v["n_stock"] = tax.groupby("VILLCODE").size()
     v["n_flow"] = tax[is_new].groupby("VILLCODE").size()
     v["n_pre"] = tax[tax["roc_year"] < FLOW_FROM_ROC].groupby("VILLCODE").size()
-    v[["n_stock", "n_flow", "n_pre"]] = v[["n_stock", "n_flow", "n_pre"]].fillna(0)
+    cnt = ["n_stock", "n_flow", "n_pre", "n_closed"]
+    v[cnt] = v[cnt].fillna(0)
     v = v.reset_index()
 
     z = ((v["demand_score"] - v["demand_score"].mean())
@@ -109,7 +187,7 @@ def main() -> None:
     v["saturation_z"] = sat
     out = v[["VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME", "population",
              "demand_score", "demand_z", "n_stock", "n_pre", "n_flow",
-             "stock_per_10k", "flow_per_10k", "saturation_z"]]
+             "n_closed", "stock_per_10k", "flow_per_10k", "saturation_z"]]
     out.to_csv(PROCESSED / "taxreg_village_validation.csv",
                index=False, encoding="utf-8-sig")
     pd.DataFrame(rows).to_csv(PROCESSED / "taxreg_validation_stats_village.csv",

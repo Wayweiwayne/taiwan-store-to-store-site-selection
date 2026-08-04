@@ -72,55 +72,81 @@ def moran_panel(ax) -> None:
         ax.spines[s].set_visible(False)
 
 
+def moran_bars(ax) -> None:
+    """五個變數的 Moran's I,鬚為 k=4/12 的敏感度區間。"""
+    d = pd.read_csv(PROCESSED / "spatial_diagnostics.csv")
+    main_k = d[d["k"] == K_MAIN].set_index("variable")
+    sens = d[d["k"] != K_MAIN].groupby("variable")["I"].agg(["min", "max"])
+    order = ["demand_score", "ws_percapita", "ws_absolute", "closed_per_10k",
+             "resid_closure_m1"]
+    y = np.arange(len(order))[::-1]
+    for yi, key in zip(y, order):
+        r, s = main_k.loc[key], sens.loc[key]
+        c = CORAL if key == "resid_closure_m1" else TEAL
+        ax.plot([s["min"], s["max"]], [yi, yi], color=c, lw=6, alpha=0.22,
+                solid_capstyle="round", zorder=2)
+        ax.plot([0, r["I"]], [yi, yi], color=c, lw=2.0, zorder=3)
+        ax.scatter([r["I"]], [yi], s=78, color=c, zorder=5, edgecolor="white",
+                   linewidth=1.2)
+        ax.text(r["I"] + 0.028, yi, f"{r['I']:+.3f}", va="center", fontsize=9.8,
+                color=c, fontweight="bold")
+        ax.text(r["I"] + 0.028, yi - 0.34, f"n={int(r['n']):,}", va="center",
+                fontsize=8.2, color="#9a9a9a")
+
+    ax.set_yticks(y, [main_k.loc[k, "label"] for k in order], fontsize=9.8)
+    ax.set_xlim(0, 0.86)
+    ax.set_ylim(-0.75, len(order) - 0.35)
+    ax.set_xlabel(f"Moran's I(KNN k={K_MAIN};淡帶為 k=4/12 區間)", fontsize=10.5)
+    ax.set_title("哪些圖層是空間叢集的?", fontsize=13.5, pad=26, loc="left")
+    ax.text(0.0, 1.012, "全部 999 次排列 p = 0.001;珊瑚色為模型殘差",
+            transform=ax.transAxes, fontsize=9.6, color="#8a8a8a")
+    ax.grid(axis="x", color="#f0f0f0", lw=0.8, zorder=0)
+    ax.tick_params(axis="y", length=0)
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+
+
 def forest_panel(ax) -> None:
-    c = pd.read_csv(PROCESSED / "spatial_robust_coefs.csv")
-    c = c.iloc[::-1].reset_index(drop=True)          # 由上往下對齊表格順序
+    r = pd.read_csv(PROCESSED / "spatial_robust_coefs.csv").iloc[0]
+    rows = [("樸素 SE(假設村里獨立)", r.se_naive, MUTE, r.p_naive),
+            ("cluster-robust(368 鄉鎮)", r.se_cluster, TEAL, r.p_cluster)]
+    y = np.array([1.0, 0.0])
+    for yi, (lab, se, col, p) in zip(y, rows):
+        lo, hi = r.beta - 1.96 * se, r.beta + 1.96 * se
+        ax.plot([lo, hi], [yi, yi], color=col, lw=3.4, solid_capstyle="round",
+                zorder=3)
+        ax.scatter([r.beta], [yi], s=88, color=col, zorder=4,
+                   edgecolor="white", linewidth=1.2)
+        ax.text(r.beta, yi + 0.16, lab, ha="center", va="bottom", fontsize=10,
+                color=col, fontweight="bold")
+        ax.text(r.beta, yi - 0.20, f"SE {se:.4f} · Wald p = {p:.1e}",
+                ha="center", va="top", fontsize=9.4, color="#6a6a6a")
 
-    ys = np.arange(len(c)) * 1.0
-    yt = ax.get_yaxis_transform()                    # x 為軸比例、y 為資料座標
-    for y, r in zip(ys, c.itertuples()):
-        for se, col, dy, lw, alpha in ((r.se_naive, MUTE, +0.17, 2.0, 1.0),
-                                       (r.se_cluster, TEAL, -0.17, 2.6, 1.0)):
-            lo, hi = r.beta - 1.96 * se, r.beta + 1.96 * se
-            ax.plot([lo, hi], [y + dy] * 2, color=col, lw=lw, alpha=alpha,
-                    solid_capstyle="round", zorder=3)
-            ax.scatter([r.beta], [y + dy], s=34, color=col, zorder=4,
-                       edgecolor="white", linewidth=0.8)
-        ax.text(1.075, y, f"x{r.inflation:.2f}", transform=yt, fontsize=9.6,
-                va="center", ha="right",
-                color=INK if r.inflation > 1.5 else "#9a9a9a",
-                fontweight="bold" if r.inflation > 1.5 else "normal")
-        ax.text(1.235, y, f"{r.p_cluster:.1e}" if r.p_cluster < 1e-3
-                else f"{r.p_cluster:.3f}", transform=yt, fontsize=9.6,
-                va="center", ha="right",
-                color=INK if r.p_cluster < 0.05 else "#b06060")
-
-    ax.axvline(0, color="#c8c8c8", lw=1.1, ls=(0, (4, 3)), zorder=1)
-    ax.set_yticks(ys)
-    ax.set_yticklabels([f"{m}\n{k}" for m, k in zip(c["model"], c["coef"])],
-                       fontsize=9.4, linespacing=1.5)
-    ax.tick_params(axis="y", length=0, pad=6)
-    ax.set_xlim(-0.22, 0.66)
-    ax.set_ylim(ys[0] - 0.62, ys[-1] + 0.62)
-    ax.set_xlabel("負二項 GLM 係數(95% CI)", fontsize=10.5)
+    lo_n, lo_c = r.beta - 1.96 * r.se_naive, r.beta - 1.96 * r.se_cluster
+    ax.annotate("", xy=(lo_c, 0.50), xytext=(lo_n, 0.50),
+                arrowprops=dict(arrowstyle="-|>", color="#8a8a8a", lw=1.2))
+    ax.text((lo_n + lo_c) / 2, 0.545, f"SE 膨脹 {r.inflation:.2f}×",
+            ha="center", va="bottom", fontsize=9.6, color="#6a6a6a")
+    ax.set_yticks([])
+    ax.set_xlim(0.148, 0.335)
+    ax.set_ylim(-0.62, 1.58)
+    ax.set_xlabel("closure M1 β_demand(負二項 GLM,95% CI)", fontsize=10.5)
     ax.set_title("放寬「村里彼此獨立」後,結論還在嗎?", fontsize=13.5,
                  pad=26, loc="left")
-    ax.text(0.0, 1.012, "灰 = 樸素 SE;深藍 = 鄉鎮層 cluster-robust SE",
+    ax.text(0.0, 1.012, f"點估計完全不變(β = {r.beta:+.4f}),只換共變異數估計",
             transform=ax.transAxes, fontsize=9.6, color="#8a8a8a")
-    ax.text(1.075, ys[-1] + 0.50, "SE 膨脹", transform=yt, fontsize=9.4,
-            ha="right", color="#8a8a8a")
-    ax.text(1.235, ys[-1] + 0.50, "穩健 p", transform=yt, fontsize=9.4,
-            ha="right", color="#8a8a8a")
+    ax.grid(axis="x", color="#f0f0f0", lw=0.8, zorder=0)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
 
 
 def main() -> None:
     apply_style()
-    fig, axes = plt.subplots(1, 2, figsize=(15.4, 7.0),
-                             gridspec_kw={"width_ratios": [1.06, 1.0]})
+    fig, axes = plt.subplots(1, 3, figsize=(18.2, 7.0),
+                             gridspec_kw={"width_ratios": [1.15, 1.0, 1.0]})
     moran_panel(axes[0])
-    forest_panel(axes[1])
+    moran_bars(axes[1])
+    forest_panel(axes[2])
 
     fig.suptitle("空間自相關診斷:白地連片是真的,標準誤低估也是真的",
                  fontsize=16.5, fontweight="bold", y=0.975)
@@ -129,15 +155,14 @@ def main() -> None:
              "cluster 依 368 個鄉鎮",
              ha="center", fontsize=10, color="#666")
     fig.text(0.5, 0.038,
-             "stock M1 的殘差仍有空間自相關(Moran's I = 0.154,p = 0.001),"
-             "故樸素標準誤確實低估:改用 cluster-robust 後 SE 膨脹 2.2 倍。\n"
-             "但即使如此,demand 對存量的效果仍以 z = 7.6 通過(p = 4.2e-14)"
-             "—— 這一格是本專案最硬的結論,放寬獨立假設後依然成立。\n"
-             "註:cluster-robust 下概似值不再是正確的概似,巢狀 LR 檢定失效,故此處報 Wald z 而非 LR 卡方。",
+             "closure M1 的殘差仍有空間自相關(Moran's I = 0.154,p = 0.001),"
+             "故樸素標準誤確實低估:改用 cluster-robust 後 SE 膨脹 2.2 倍,p 從 1.4e-47 退到 4.2e-14。\n"
+             "但結論沒有翻盤 —— z = 7.6 仍遠超任何合理門檻。「demand_score 解釋得了業者歷來試過哪些村里」放寬獨立假設後依然成立。\n"
+             "註:cluster-robust 下概似值不再是正確的概似,巢狀 LR 檢定失效,故此處報 Wald z 而非 LR 卡方;此處只修了推論,沒有改模型(SAR/CAR 會改變點估計本身)。",
              ha="center", va="bottom", fontsize=9.4, color=INK, linespacing=1.95)
 
-    fig.subplots_adjust(left=0.062, right=0.885, top=0.845, bottom=0.245,
-                        wspace=0.30)
+    fig.subplots_adjust(left=0.052, right=0.988, top=0.845, bottom=0.245,
+                        wspace=0.52)
     OUT.mkdir(parents=True, exist_ok=True)
     p = OUT / "p1_spatial_diagnostics.png"
     fig.savefig(p, dpi=200)

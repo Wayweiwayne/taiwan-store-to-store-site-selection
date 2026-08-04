@@ -8,6 +8,10 @@
 > **[▸ 互動版報告(單檔 HTML,可直接開啟)](web/index.html)** —— 7,986 村里的面量圖可切換四個主題、
 > 疊上 17,570 個門市點位與選點結果,滑過任一村里即顯示其白地分數與全國排名。
 
+> **[▸ 專案導讀](progress_reports/CASE_STUDY.md)**([網頁版](web/story.html))—— 第一次看這個專案建議從這裡開始:
+> 不談方法細節,只講在回答什麼問題、過程中做了哪些判斷、以及哪裡還不能下結論。
+> 完整推導另有網頁版:[成果總報告](web/report.html) · [驗證專章](web/validation.html)。
+
 ---
 
 ## 一句話結論
@@ -36,7 +40,11 @@
 | 村里主表 | 界圖 + 人口 + 所得 | 7,986 | 內政部 / 財政部 open data |
 | 目標通路 | 蝦皮店到店(智取 3,016 / 一般 477) | 3,493 | 官方 XHR 端點 |
 | 競爭取貨網 | 7-11 7,362 + 全家 4,507 + 萊爾富 1,842 + OK 366 | 14,077 | 各超商官方 API + TGOS geocode |
-| 外部效標 | 稅籍登記超商(行業代號 4711xx) | 22,747 | 財政部營業登記檔 |
+| 外部效標 | 稅籍登記超商 4711xx(在營 24,488 / 已歇業 22,747 / 停業 499) | 47,734 | 財政部營業登記檔 ×3 |
+
+全部為公開資料。界圖 data.gov.tw #7438(`VILLAGE_NLSC_1150624`)、人口 #77132(期別 11506)、
+所得 #103066(111 年度);門市點位 2026-07-24 至 08-01 抓取;稅籍檔為 2026-07 快照,
+分屬 data.gov.tw #9400(在營)、#75141(停業以外之非營業中)、#75140(停業)三個資料集。
 
 資料工程上有三個非平凡的問題,細節見 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md):
 
@@ -46,7 +54,7 @@
 - **OK mart 與萊爾富官網只給地址不給座標** → 走內政部 TGOS 批次地址比對。OK mart 第一輪有 60 家
   因原始地址寫成雙門牌(`420.422號`、`210、212號`)被配到錯的門牌號,最大偏差 4.6 km;
   自寫地址正規化器跑第二輪後,門牌完全一致者由 304 家升至 349 家,總定位率 366/370 = **98.9%**。
-  同一支正規化器接著處理萊爾富(1,842/1,860)與 22,747 筆稅籍地址(22,439,**98.6%**)。
+  同一支正規化器接著處理萊爾富(1,842/1,860)與 22,747 筆已歇業稅籍地址(22,439,**98.6%**)。
 
 ## 方法
 
@@ -85,25 +93,28 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 
 ## 驗證與穩健性(Phase 1)
 
-用五個可證偽的檢定去打模型最脆弱的地方。**其中一項未通過,結果照寫。**
+用六個可證偽的檢定去打模型最脆弱的地方。**其中一項未通過,結果照寫。**
 
 | 問的問題 | 方法 | 結果 |
 |---|---|---|
-| demand_score 有外部效度嗎? | 22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset) | **stock 通過**(ρ=+0.62, p=1.1e-08)、**flow 未通過**(p=0.44) |
-| 上一格會不會只是尺度太粗? | 22,439 筆定位後,同一組檢定推到 7,708 村里(分析原生尺度) | **不是**:stock 更強(χ² 32.6 → **210.0**,樸素 SE;見下一列的空間修正)、flow 仍虛無(p=0.32) |
-| 把村里當獨立觀測,罰得多重? | Moran's I 排列檢定 + 鄉鎮層 cluster-robust SE | 殘差確有空間相依,**SE 膨脹 2.2×**;但 stock 結論不翻盤(p = 4.2e-14) |
+| demand_score 有外部效度嗎? | 財政部稅籍超商(在營 24,487 / 歷來已歇業 22,719)× 負二項 GLM(log 人口 offset) | **stock 通過**(ρ=+0.52, p=0.0017)、**closure 通過**(ρ=+0.62, p=1.1e-08)、**flow 邊際通過**(p=0.028,控制期初供給後 CI 跨 0) |
+| 上一格會不會只是尺度太粗? | 22,437 筆已歇業店定位後,closure 效標推到 7,708 村里(分析原生尺度) | **不是**:χ² 32.6 → **210.0**(樸素 SE;見下一列的空間修正),ρ=+0.46 |
+| 把村里當獨立觀測,罰得多重? | Moran's I 排列檢定 + 鄉鎮層 cluster-robust SE | 殘差確有空間相依,**SE 膨脹 2.2×**;但 closure 結論不翻盤(z=7.56, p=4.2e-14) |
+| 白地是「沒人試過」還是「試過但失敗」? | 每村里比對歷來登記 vs 在營,分四類 | **空白村里有 30.1% 曾經有過店**;兩類的 demand_z 差距 Mann–Whitney p=1.2e-127 |
 | 蝦皮是否貼著競爭網開? | cross-K,虛無 = 人口加權隨機(非 CSR) | 全 12 個半徑顯著**共位**;超額 250 m 1.79× → 10 km 1.12× |
 | 門市容量不等價會翻盤嗎? | E2SFCA 相對供給權重 0.6–1.2 掃描 | **不會**;ρ ≥ 0.987、Top-50 重疊 ≥ 90% |
 
-> **flow 未通過是有意義的結果,不是失敗**:demand_score 抓得到需求**存量**在哪,
-> 卻不預測業者的短期展店**流量**。故本專案的白地清單是**規範性建議**(該往哪開),
-> 不是對產業行為的描述(業者實際往哪開)—— 兩者的差距正是機會所在。
-> 交叉佐證:稅籍檔獨立指出**林口區需求全國第 2,每萬人超商僅 5.7 家**(中位 7.1);
-> 村里級更懸殊(17 村里每萬人 2.70,全國村里中位 6.29)。
+> **flow 沒能獨立通過是有意義的結果,不是失敗**:demand_score 抓得到需求**存量**在哪,
+> 也解釋得了業者**歷來試過**哪裡,但一旦控制期初供給密度,就不再解釋短期展店**流量**。
+> 故本專案的白地清單是**規範性建議**(該往哪開),不是對產業行為的描述(業者實際往哪開)。
 >
-> 村里級進一步顯示,新設門市跟著**既有供給密度**走(β = +0.30,p = 2.6e-12,
-> 限期初已有店的子樣本仍達 +0.45);而 `β_demand` 的負號**通不過**同一個穩健性檢查
-> (p 由 0.007 掉到 0.11),故只主張「不跟著需求走」,不主張「避開高需求」。
+> **需求高 ≠ 開了就活**:歇業率隨需求五分位單調上升(0.361 → 0.494,OR 1.066/SD,
+> p=5.3e-11)。demand_score 量的是**零售活動強度**,不是**存活機率**——
+> 它能告訴你哪裡值得試,不能告訴你試了會不會活。
+>
+> 交叉佐證:**林口區是少數兩者背離的鄉鎮**——需求全國第 2,歇業率僅 0.359
+> (全國第 27 百分位),屬「開了就活得下來」的市場;而蝦皮在該區僅 21 點、
+> 競爭四大 80 點。故林口的缺口是**通路配置**問題,不是零售需求問題。
 
 細節與限制見 **[`progress_reports/P1_VALIDATION.md`](progress_reports/P1_VALIDATION.md)**。
 
@@ -121,8 +132,9 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 | `mclp_sites.png` | MCLP 30 點選址 + 邊際曲線 | `src/viz/map_mclp.py` |
 | `densify.png` | 加密填補曲線 + 補點鄉鎮 | `src/viz/densify_plot.py` |
 | `sensitivity.png` | 白地 / MCLP 穩定度 | `src/viz/sensitivity_plot.py` |
-| `p1_external_validation.png` | 稅籍超商外部效標(stock 通過 / flow 虛無) | `src/viz/validation_plot.py` |
-| `p1_village_validation.png` | 村里級係數森林圖 + 需求 × 供給密度五分位熱區 | `src/viz/village_validation_plot.py` |
+| `p1_external_validation.png` | 稅籍超商外部效標(stock / flow / closure) | `src/viz/validation_plot.py` |
+| `p1_whitespace_closure.png` | 白地成因四象限:沒人試過 vs 試過但退出 | `src/viz/whitespace_closure_plot.py` |
+| `p1_village_validation.png` | 三效標係數森林圖 + 歇業率 × 需求五分位 | `src/viz/village_validation_plot.py` |
 | `p1_spatial_diagnostics.png` | Moran 散布圖 + 樸素 vs cluster-robust CI 對照 | `src/viz/spatial_diag_plot.py` |
 | `p1_crossk.png` | cross-K 共位檢定 + 街廓尺度衰減 | `src/viz/crossk_plot.py` |
 
@@ -174,6 +186,9 @@ python src/viz/corr_network.py   # 其餘 src/viz/*.py 同
 
 # 互動報告(把村里界圖壓成 TopoJSON 後內嵌成單檔 HTML,約需一分鐘)
 python src/viz/build_web.py      # → web/index.html
+
+# 書面報告的網頁版(markdown → HTML,套同一套版面)
+python src/viz/build_report_html.py   # → web/report.html、web/validation.html
 ```
 
 Windows 下請設 `PYTHONUTF8=1`。
@@ -186,8 +201,9 @@ requirements.txt
 src/pipeline/          資料抓取、清理、geocode、E2SFCA、MCLP、加密、敏感度、外部驗證
 src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)
                        build_web.py + report_template.html → 互動報告
-web/index.html         互動報告成品(資料內嵌,雙擊即可開啟)
-progress_reports/      總報告 REPORT.md + 分項 W1/W2/W3 + P1 驗證報告 + figures/
+                       build_report_html.py + paper_template.html → 書面報告網頁版
+web/                   網頁成品:index.html(互動地圖)、story.html、report.html、validation.html
+progress_reports/      導讀 CASE_STUDY.md + 總報告 REPORT.md + 分項 W1/W2/W3 + P1 驗證報告 + figures/
 progress_reports/audit/  資料稽核腳本與逐列佐證檔(報告數字的原始依據)
 docs/DATA_SOURCES.md   資料溯源、端點、新鮮度與已知缺口
 docs/planning/         提案 → 定案計畫 → 審查報告 → 各週執行計畫(過程紀錄)
@@ -195,7 +211,8 @@ data/                  raw / interim / processed(未版控,見「如何重跑」
 ```
 
 > `docs/planning/` 保留專案的決策脈絡;**看成果請直接讀
-> [`progress_reports/REPORT.md`](progress_reports/REPORT.md)**。
+> [`progress_reports/CASE_STUDY.md`](progress_reports/CASE_STUDY.md)(導讀)或
+> [`progress_reports/REPORT.md`](progress_reports/REPORT.md)(完整推導)**。
 
 ## 限制
 
@@ -208,13 +225,16 @@ data/                  raw / interim / processed(未版控,見「如何重跑」
   萊爾富 1,842 家併入後(+15.1%)白地清單**完全不動**(`ws_percapita` ρ = 1.0000、Top-50 重疊 100%),
   只有 `market_type` 分類移動 272 個村里(高優先 562 → 578)。全家便利購等小型通路仍未納入。
 - **年份落差**:所得為 111 年度(2022),人口為 115 年 6 月(2026);新重劃區網購傾向可能被低估。
-- **只有一個截面**:現存門市是存活至今的 stock,無進退場歷史,故存在 survivor bias,
-  也無法回答「開了能不能活下來」。同樣的偏誤也限制了稅籍外部驗證的 flow 效標。
+- **自建競爭網只有一個截面**:爬取的 14,077 家是存活至今的 stock,無進退場歷史。
+  稅籍檔的「非營業中」檔補上了退場側(22,719 家),但**該檔無歇業日期**,
+  故歇業率為歷年累積、無法切期別,也無法算年化退出風險。
 - **空間相依只修了推論、沒修模型**:村里級檢定已改報鄉鎮層 cluster-robust SE
   (SE 膨脹 2.2×,結論不變),但未改配適 SAR/SEM/CAR——那會移動點估計本身。
-- **模型是規範性的**:外部驗證顯示 demand_score 預測得了超商**存量**分布(ρ=+0.62),
-  但預測不了近年**新設**分布(鄉鎮 p=0.44、村里 p=0.32)。
-  清單回答「依需求該往哪開」,不是「業者會往哪開」。
+- **模型是規範性的**:外部驗證顯示 demand_score 預測得了超商**存量**分布(ρ=+0.52)
+  與**歷來試過**哪裡(ρ=+0.62),但一旦控制期初供給密度就預測不了近年**新設**分布
+  (β_demand 的 95% CI 跨 0)。清單回答「依需求該往哪開」,不是「業者會往哪開」。
+- **需求分數不等於存活機率**:歇業率隨需求單調上升,故高分村里是「值得試」,
+  不是「試了會活」。要回答後者需要營收、租金或年化退出率資料。
 
 ## 用詞紀律
 

@@ -2,10 +2,10 @@
 """外部效標驗證圖:demand_score vs 財政部稅籍超商(鄉鎮級,368 個)。
 
 左 stock 在營超商密度 —— demand_score 與之強相關,合成指標抓到了真實需求。
-右 flow  近年新設且存活密度 —— 關係消失,模型不預測業者的短期展店決策。
+右 flow  近年新設且存活密度 —— 關係較弱但仍在,且控制期初供給密度後即消失。
 
-兩panel的對比就是結論:白地模型是**規範性**(該往哪開)而非**描述性**(業者實際往哪開)。
 擬合線為負二項 GLM(log 人口 offset)的預測每萬人店數 exp(α + βz)×10⁴。
+資料為 BGMOPEN1.csv(營業中);已歇業者另存於 BGMOPEN1Y.csv,見白地成因圖。
 """
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ def main():
 
     for ax, r, verdict, vc in [
             (axes[0], st, "通過", TEAL),
-            (axes[1], fl, "未通過(虛無)", "#a08020")]:
+            (axes[1], fl, "邊際通過", "#a08020")]:
         ax.text(0.035, 0.955,
                 f"Spearman ρ = {r['spearman_rho']:+.3f}\n"
                 f"NB-GLM β = {r['m1_beta_demand']:+.3f}(×"
@@ -93,10 +93,10 @@ def main():
     axes[0].scatter([lk.demand_z], [lk.stock_per_10k], s=70, facecolor="none",
                     edgecolor="#c85a5a", linewidth=1.8, zorder=6)
     axes[0].annotate(
-        f"林口區:需求全國第 2,\n每萬人超商僅 {lk.stock_per_10k:.1f} 家\n"
-        "(獨立資料佐證本專案的白地判斷)",
+        f"林口區:需求全國第 2,\n每萬人超商 {lk.stock_per_10k:.1f} 家、"
+        f"略高於中位\n(超商密度並不低 —— 蝦皮的缺口\n是相對於競爭通路,不是相對於零售總量)",
         xy=(lk.demand_z, lk.stock_per_10k),
-        xytext=(lk.demand_z - 2.4, lk.stock_per_10k + 7.5),
+        xytext=(lk.demand_z - 2.9, lk.stock_per_10k + 9.0),
         fontsize=9.8, color="#c85a5a", linespacing=1.6, ha="left",
         arrowprops=dict(arrowstyle="-|>", color="#c85a5a", lw=1.3,
                         connectionstyle="arc3,rad=-0.25"))
@@ -104,11 +104,11 @@ def main():
     fig.suptitle("外部效標驗證:自建 demand_score 對上財政部營業稅籍超商",
                  fontsize=16.5, fontweight="bold", y=0.975)
     fig.text(0.5, 0.928,
-             "368 鄉鎮 · 稅籍超商 22,719 家(行業代號 4711xx)· 點面積正比於人口",
+             "368 鄉鎮 · 在營稅籍超商 24,487 家(行業代號 4711xx)· 點面積正比於人口",
              ha="center", fontsize=10, color="#666")
     fig.text(0.5, 0.052,
              "負二項 GLM 以 log(人口) 為 offset,檢定的是「扣掉人口規模後 demand_score 是否仍有解釋力」;擬合線只畫至 z 的 2–98 百分位。\n"
-             "結論:指標抓得到需求存量所在,卻不預測業者的短期展店流量 —— 白地清單應解讀為規範性建議(該往哪開),而非對產業行為的描述。\n"
+             "stock 穩健通過;flow 僅邊際顯著,且一旦控制期初供給密度就掉到 p = 0.18 —— 故白地清單仍應讀成規範性建議,不是對業者行為的預測。\n"
              "註:稅籍檔無歇業日期,flow 實為「新設且存活」,存在存活者偏誤;鄉鎮尺度亦遠大於門市集水區。",
              ha="center", va="bottom", fontsize=9.4, color=INK, linespacing=1.9)
     fig.subplots_adjust(left=0.062, right=0.985, top=0.865, bottom=0.275,

@@ -151,7 +151,9 @@ footer a{text-decoration:none}
   <a href="#valid">驗證</a>
   <a href="#limits">限制</a>
   <span class="sp"></span>
-  <a href="https://github.com/" class="keep" id="repo">原始碼 ↗</a>
+  <a href="story.html">專案導讀 →</a>
+  <a href="report.html">成果總報告 →</a>
+  <a href="validation.html">驗證專章 →</a>
 </div></nav>
 
 <header><div class="wrap">
@@ -166,7 +168,7 @@ footer a{text-decoration:none}
     <div class="stat"><div class="n">7,986</div><div class="k">全台村里</div></div>
     <div class="stat"><div class="n">3,493</div><div class="k">蝦皮店到店</div></div>
     <div class="stat"><div class="n">14,077</div><div class="k">競爭取貨網(四大超商)</div></div>
-    <div class="stat"><div class="n">22,747</div><div class="k">稅籍超商(外部效標)</div></div>
+    <div class="stat"><div class="n">47,734</div><div class="k">稅籍超商(在營 + 已歇業,外部效標)</div></div>
   </div>
 </div></header>
 
@@ -255,21 +257,25 @@ footer a{text-decoration:none}
 
 <section id="valid"><div class="wrap">
   <div class="eyebrow">驗證與穩健性(Phase 1)</div>
-  <h2>用五個可證偽的檢定去打模型最脆弱的地方</h2>
-  <p class="sub">其中一項未通過,結果照寫。</p>
+  <h2>用六個可證偽的檢定去打模型最脆弱的地方</h2>
+  <p class="sub">其中一項未通過,結果照寫;另外還抓到一次自己的資料辨識錯誤,也照寫。</p>
 
   <table>
     <tr><th style="width:27%">問的問題</th><th style="width:34%">方法</th><th>結果</th></tr>
     <tr><td>demand_score 有外部效度嗎?</td>
-        <td>22,747 筆財政部稅籍超商 × 負二項 GLM(log 人口 offset)</td>
-        <td><span class="ok">stock 通過</span>(ρ=+0.62, p=1.1e-08)、
-            <span class="no">flow 未通過</span>(p=0.44)</td></tr>
+        <td>財政部稅籍超商(在營 24,487 / 歷來已歇業 22,719)× 負二項 GLM(log 人口 offset)</td>
+        <td><span class="ok">stock 通過</span>(ρ=+0.52, p=0.0017)、
+            <span class="ok">closure 通過</span>(ρ=+0.62, p=1.1e-08)、
+            <span class="no">flow 僅邊際</span>(p=0.028,控制期初供給後 CI 跨 0)</td></tr>
     <tr><td>上一格會不會只是尺度太粗?</td>
-        <td>22,439 筆定位後,同一組檢定推到 7,708 村里(分析原生尺度)</td>
-        <td><b>不是</b>:stock 更強(χ² 32.6 → 210.0,樸素 SE)、flow 仍虛無(p=0.32)</td></tr>
+        <td>22,437 筆已歇業店定位後,closure 效標推到 7,708 村里(分析原生尺度)</td>
+        <td><b>不是</b>:χ² 32.6 → 210.0(樸素 SE),ρ=+0.46</td></tr>
     <tr><td>把村里當獨立觀測,罰得多重?</td>
         <td>Moran's I 排列檢定(KNN k=8)+ 鄉鎮層 cluster-robust SE</td>
-        <td>殘差確有空間相依,<b>SE 膨脹 2.2×</b>;但結論不翻盤(p = 4.2e-14)</td></tr>
+        <td>殘差確有空間相依,<b>SE 膨脹 2.2×</b>;但結論不翻盤(z=7.56, p = 4.2e-14)</td></tr>
+    <tr><td>白地是「沒人試過」還是「試過但失敗」?</td>
+        <td>每村里比對歷來登記 vs 在營,分四類 + Mann–Whitney</td>
+        <td><b>空白村里有 30.1% 曾經有過店</b>;兩類需求分數差距 p=1.2e-127</td></tr>
     <tr><td>蝦皮是否貼著競爭網開?</td>
         <td>cross-K,虛無 = 人口加權隨機(非 CSR),199 次模擬</td>
         <td>全 12 個半徑顯著<b>共位</b>;超額 250 m 1.79× → 10 km 1.12×</td></tr>
@@ -279,15 +285,28 @@ footer a{text-decoration:none}
   </table>
 
   <div class="note">
-    <b>flow 未通過是有意義的結果,不是失敗</b>:demand_score 抓得到需求<b>存量</b>在哪,
-    卻不預測業者的短期展店<b>流量</b>。故本專案的白地清單是<b>規範性建議</b>(該往哪開),
-    不是對產業行為的描述(業者實際往哪開)——<b>兩者的差距正是機會所在</b>。
+    <b>flow 沒能獨立通過是有意義的結果,不是失敗</b>:demand_score 抓得到需求<b>存量</b>在哪,
+    也解釋得了業者<b>歷來試過</b>哪裡,但一旦控制期初供給密度就不再預測短期展店<b>流量</b>。
+    故本專案的白地清單是<b>規範性建議</b>(該往哪開),不是對產業行為的描述(業者實際往哪開)。
+    <br><br>
+    <b>需求高 ≠ 開了就活</b>:歇業率隨需求五分位單調上升(0.361 → 0.494,OR 1.066/SD,p=5.3e-11)。
+    demand_score 量的是<b>零售活動強度</b>,不是<b>存活機率</b>——
+    它能告訴你哪裡值得試,不能告訴你試了會不會活。
   </div>
 
   <figure>
-    <img src="../progress_reports/figures/p1_village_validation.png" alt="村里級外部驗證">
-    <figcaption>村里級係數森林圖。交叉佐證:稅籍檔獨立指出林口區需求全國第 2、
-      每萬人在營超商僅 5.7 家(全國中位 7.1),村里級更懸殊(17 村里每萬人 2.70,中位 6.29)。</figcaption>
+    <img src="../progress_reports/figures/p1_whitespace_closure.png" alt="白地成因四象限">
+    <figcaption>把 7,708 個村里依「歷來有沒有開過」×「現在還有沒有」分成四類。
+      空白村里裡有 <b>30.1% 其實試過但退出了</b>,而非從未有人碰過——
+      這兩種白地要用完全不同的方式讀。</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../progress_reports/figures/p1_village_validation.png" alt="三效標係數森林圖">
+    <figcaption>同一個 demand_score 對上稅籍檔的三種問法,以及歇業率隨需求五分位的單調上升。
+      交叉佐證:<b>林口區是少數兩者背離的鄉鎮</b>——需求全國第 2,歇業率卻只有 0.359
+      (全國第 27 百分位),屬「開了就活得下來」的市場;而蝦皮在該區僅 21 點、競爭四大 80 點。
+      故林口的缺口是<b>通路配置</b>問題,不是零售需求問題。</figcaption>
   </figure>
 
   <figure>
