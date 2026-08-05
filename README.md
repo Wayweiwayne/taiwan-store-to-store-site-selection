@@ -95,7 +95,7 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 
 ## 驗證與穩健性(Phase 1)
 
-用十二個可證偽的檢定去打模型最脆弱的地方。**其中三項未通過、一項推翻了前一項自己的結論,全部照寫。**
+用十三個可證偽的檢定去打模型最脆弱的地方。**其中三項未通過、兩項推翻了前一項(或自己中途)的結論,全部照寫。**
 
 | 問的問題 | 方法 | 結果 |
 |---|---|---|
@@ -110,6 +110,7 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 | 需求低的地方,店真的比較容易關嗎? | 72,188 店期 × 離散時間 hazard(logit,鄉鎮層 cluster-robust;控期間長度、店齡、期初供給飽和度) | **未通過,且是很緊的虛無**:OR = 0.975/SD、**95% CI [0.93, 1.02]**;同一條式子裡 log(店齡) p = 2e-09,故不是檢力問題 |
 | 加密清單的增益是新客,還是把既有客搬過來? | Huff 疊加算分流,量損分回各既有店並看該店負載;MCLP 清單當對照組 | **未通過**:加密 200 點吃下 126.5 萬人**只有 25.8% 是淨新增**(MCLP 對照組 **78.1%**);88 點(44%)建議降序,貪婪順序 × 淨新增 **ρ = −0.265** |
 | 蝦皮是否貼著競爭網開? | cross-K,虛無 = 人口加權隨機(非 CSR) | 全 12 個半徑顯著**共位**;超額 250 m 1.79× → 10 km 1.12× |
+| 上一格的共位,會不會只是兩者都貼著人潮? | 虛無改為配適的 inhomogeneous 強度(村里層 Poisson GLM,共變數 = 人口密度/所得/年輕人口比;競爭密度**不**入模)+ 縣市固定效果;7-11 × 其他三家當校準尺 | **一半是**:250 m 超額 1.79× → **1.43×**,且 1.5 km 以上完全消失(超額被消去 93–120%);剩下的仍低於 7-11 對三家對手的 **1.53×** |
 | 門市容量不等價會翻盤嗎? | E2SFCA 相對供給權重 0.6–1.2 掃描 | **不會**;ρ ≥ 0.987、Top-50 重疊 ≥ 90% |
 
 > **flow 沒能獨立通過是有意義的結果,不是失敗**:demand_score 抓得到需求**存量**在哪,
@@ -166,6 +167,7 @@ Step1 `R_j = 1/Σᵢ Pᵢ·G`,Step2 `Aᵢ = Σⱼ Rⱼ·G`。蝦皮與競爭網�
 | `p1_village_validation.png` | 三效標係數森林圖 + 歇業率 × 需求五分位 | `src/viz/village_validation_plot.py` |
 | `p1_spatial_diagnostics.png` | Moran 散布圖 + 樸素 vs cluster-robust CI 對照 | `src/viz/spatial_diag_plot.py` |
 | `p1_crossk.png` | cross-K 共位檢定 + 街廓尺度衰減 | `src/viz/crossk_plot.py` |
+| `p1_crossk_adjusted.png` | 控制都市條件與縣市後的共位殘量,附 7-11 校準線 | `src/viz/crossk_adjusted_plot.py` |
 
 ## 如何重跑
 
@@ -214,6 +216,7 @@ python src/pipeline/cannibalization.py          # 選點清單的分流風險欄
 python src/pipeline/exit_relocation.py          # 「試過但退出」是不是搬遷
 python src/pipeline/spatial_diagnostics.py      # 空間自相關診斷 + cluster-robust 重估
 python src/pipeline/crossk.py                   # cross-K,199 次模擬
+python src/pipeline/crossk_adjusted.py          # 共變數調整 + 縣市 FE + 7-11 校準(5 組包絡)
 python src/pipeline/capacity_sensitivity.py
 
 # P2 每週門市快照(唯一有時間壓力的一項:今天不存,這週就永遠補不回來)
@@ -296,6 +299,11 @@ data/                  raw / interim / processed(未版控,見「如何重跑」
    Phase 1 的 cross-K 只證實了假說的**空間前提**(蝦皮確實比人口虛無更貼近競爭門市,
    且是街廓尺度),但共位無法區辨「需求已驗證」「共同追逐同一批街廓」「直接模仿選址」
    三種解釋——那需要進退場時序或包裹量資料。**故用詞維持「待檢驗假說」。**
+   後續把虛無換成配適的都市條件強度後,**假說的適用範圍再被收窄到 1 公里以內**:
+   1.5 km 以上的超額 100% 是人口密度與年齡結構,且連 1 km 內的殘餘共位都低於
+   7-11 對其他三家的水準。故本專案**不把競爭密度當獨立的需求證據**——
+   `demand_score` 本來就沒有納入它,`market_type` 只拿它當「分流到加密或拓點」的標籤,
+   不加分。
 
 同理,加密試算中**解析精確**的是貢獻量 `ΔAᵢ`,不是選點;選點目標含飽和項
 `Σᵢ popᵢ·max(0, med − Aᵢ)`,屬 monotone submodular,貪婪有 1−1/e 保證但非精確最佳解。

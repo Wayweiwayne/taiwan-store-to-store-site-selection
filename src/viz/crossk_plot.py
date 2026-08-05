@@ -99,7 +99,7 @@ def main():
     fig.suptitle("cross-K 點過程檢定:蝦皮店到店確實「貼著」競爭取貨網開",
                  fontsize=16.5, fontweight="bold", y=0.985)
     fig.text(0.5, 0.938,
-             "蝦皮 3,493 家 × 競爭取貨網 12,235 家 · 窗面積 36,689 km² · "
+             "蝦皮 3,493 家 × 競爭取貨網 14,077 家 · 窗面積 36,689 km² · "
              "虛無 = 人口加權隨機重抽蝦皮點位(非 CSR)",
              ha="center", fontsize=10, color="#666")
     fig.text(0.5, 0.052,

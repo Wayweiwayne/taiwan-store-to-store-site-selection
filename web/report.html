@@ -343,7 +343,7 @@ footer .sp{flex:1}
 <blockquote>
 <p><strong>兩項用詞紀律</strong>(本專案無營收/包裹量/租金/失敗率資料,故刻意不宣稱 ROI):<br>
 ① 不寫「ROI 最高」,只寫「高優先機會區」;真正的 risk-adjusted ROI 需補存活率與成本資料。<br>
-② 「競爭密度高 = 需求已驗證」目前是<strong>待檢驗假說</strong>——競爭店多也可能只反映都市化、交通節點或超商自身的網路策略。要證實需進場模型、inhomogeneous cross-K 或實際包裹量資料。</p>
+② 「競爭密度高 = 需求已驗證」目前是<strong>待檢驗假說</strong>——競爭店多也可能只反映都市化、交通節點或超商自身的網路策略。要證實需進場模型或實際包裹量資料。<strong>inhomogeneous cross-K 已補做</strong>(P1_VALIDATION §2a):控制人口密度、所得、年齡結構與縣市後,蝦皮貼著競爭開的超額從 250 m 的 1.79× 降到 <strong>1.43×</strong>,且 <strong>1.5 km 以上完全消失</strong>。所以這條紀律不但維持,<strong>適用範圍還被收窄到 1 公里以內</strong>——在本節「密度落後競爭」所用的 15 分鐘 catchment 尺度上,競爭密度不帶人口與所得以外的資訊。林口的判讀因此改寫為:<strong>蝦皮相對供給不足是事實(人均可及落後),但「需求已由競爭間接驗證」這半句在此尺度上等同於「這裡是都市」,不是額外證據。</strong></p>
 </blockquote>
 <figure><img src="../progress_reports/figures/whitespace_bivariate.png" alt="白地 bivariate" loading="lazy"><figcaption>白地 bivariate</figcaption></figure>
 <h3 id="s7">B. 金門型 —— 絕對覆蓋不足 Top</h3>
@@ -482,7 +482,7 @@ footer .sp{flex:1}
 <p><strong>誠實解讀</strong>:MCLP 輸出應視為<strong>優先「區位/縣市」</strong>,而非確定門市地址;策略層級結論(離島/農業縣覆蓋增量最高、邊際遞減、前 30 點覆蓋逾半)在所有設定下一致。</p>
 <hr />
 <h2 id="s11">8.5 外部驗證與穩健性(Phase 1)</h2>
-<p>第 8 節檢定的是「參數換了會不會變」,這節檢定的是十二件更根本的事,細節見 <strong><a href="validation.html"><code>P1_VALIDATION.md</code></a></strong>。</p>
+<p>第 8 節檢定的是「參數換了會不會變」,這節檢定的是十三件更根本的事,細節見 <strong><a href="validation.html"><code>P1_VALIDATION.md</code></a></strong>。</p>
 <blockquote>
 <p>⚠ <strong>本節於 2026-08-04 全面更正。</strong> 財政部稅籍開放資料拆成三個檔案,前版誤把「停業以外之非營業中」(<code>BGMOPEN1Y.csv</code>,即<strong>歷來已歇業</strong>名冊)當成在營超商。以本專案自抓的 14,077 家現營門市反查,該檔重合率只有 <strong>0.6%</strong>,換成正確的 <code>BGMOPEN1.csv</code> 後跳到 <strong>58.6%</strong>。更正的完整經過、被推翻的主張、以及哪些數字其實只是標籤錯了,記在 <a href="validation.html"><code>P1_VALIDATION.md</code></a> 的「資料更正紀錄」。</p>
 </blockquote>
@@ -549,6 +549,11 @@ footer .sp{flex:1}
 <td>蝦皮是否貼著競爭網開?</td>
 <td>cross-K,虛無 = 人口加權隨機(非 CSR),199 次模擬</td>
 <td>全 12 個半徑顯著<strong>共位</strong>;超額 250 m 1.79× → 10 km 1.12×</td>
+</tr>
+<tr>
+<td><strong>上一格的共位,會不會只是兩者都貼著人潮?</strong></td>
+<td>虛無換成配適的 inhomogeneous 強度(村里層 Poisson GLM;競爭密度<strong>不</strong>入模)+ 縣市固定效果;7-11 × 其他三家當校準尺</td>
+<td><strong>一半是</strong>:250 m 超額 1.79× → <strong>1.43×</strong>,<strong>1.5 km 以上完全消失</strong>;殘餘仍低於 7-11 對三家對手的 <strong>1.53×</strong></td>
 </tr>
 <tr>
 <td>門市容量不等價會翻盤嗎?</td>
@@ -775,6 +780,52 @@ footer .sp{flex:1}
 </blockquote>
 <figure><img src="../progress_reports/figures/p1_crossk.png" alt="cross-K" loading="lazy"><figcaption>cross-K</figcaption></figure>
 <p>cross-K 證實了「競爭密度高 = 需求已驗證」這個假說的<strong>空間前提</strong>,但共位無法區辨「需求已驗證」「雙方共同追逐同一批街廓」「直接模仿選址」三種解釋,故第 10 節的用詞紀律維持不變:仍稱<strong>待檢驗假說</strong>。</p>
+<figure><img src="../progress_reports/figures/p1_crossk_adjusted.png" alt="控制都市條件後的 cross-K" loading="lazy"><figcaption>控制都市條件後的 cross-K</figcaption></figure>
+<p><strong>接著把「雙方共同追逐同一批都市條件」這一塊直接減掉。</strong> 虛無從「跟著人口」換成配適出來的 inhomogeneous 強度(村里層 Poisson GLM,共變數 = 人口密度 / 所得 /年輕人口比,offset = log 面積;<strong>競爭密度不入模,它是被檢定的量</strong>)。</p>
+<p>配適結果本身先講了一件事:蝦皮的 log 人口密度係數是 <strong>1.221</strong>,而上圖那個人口虛無等價於係數 = 1(z = 17.65, p = 1.1e-69);同一條式子跑 7-ELEVEN 得 <strong>0.996</strong>(與 1 無法區分,p = 0.57)。<strong>7-11 是按人口比例鋪開的,蝦皮不是</strong>——蝦皮超線性集中在稠密區,所以舊虛無把點撒得比蝦皮實際更鄉村,系統性高估了共位。</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>r (km)</th>
+<th>人口虛無(上圖)</th>
+<th>共變數調整</th>
+<th>+ 縣市固定效果</th>
+<th>7-11 × 其他三家(同一把尺)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.25</td>
+<td>1.785×</td>
+<td>1.402×</td>
+<td><strong>1.431×</strong> 共位</td>
+<td><strong>1.531×</strong> 共位</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>1.287×</td>
+<td>1.034×</td>
+<td><strong>1.058×</strong> 共位</td>
+<td><strong>1.168×</strong> 共位</td>
+</tr>
+<tr>
+<td>2.0</td>
+<td>1.193×</td>
+<td>0.971×</td>
+<td>0.997× 無異</td>
+<td><strong>1.097×</strong> 共位</td>
+</tr>
+<tr>
+<td>10.0</td>
+<td>1.122×</td>
+<td>0.934×</td>
+<td>0.978× 無異</td>
+<td>1.025× 無異</td>
+</tr>
+</tbody>
+</table></div>
+<p>三件事因此確定:<strong>(一) 共位是真的,但只到 1 公里</strong>——1.5 km 以上的超額被消去 93%–120%,一點不剩。<strong>(二) 只控共變數時 3 km 以上出現的「顯著迴避」(0.93×)是假的</strong>:加上縣市固定效果就落回包絡內,那是兩張圖層的縣市組成不同,不是空間關係。<strong>(三) 剩下的共位比同業互貼還弱</strong>:蝦皮 12 個半徑裡 4 個顯著,7-11 有 11 個;連 250 m最貼身的一格,蝦皮 1.43× 也低於 7-11 的 1.53×。</p>
+<p>用詞紀律因此不但維持,<strong>適用範圍還被收窄</strong>:見第 10 節。完整推導與限制在<a href="validation.html"><code>P1_VALIDATION.md</code></a> §2a。</p>
 <hr />
 <h2 id="s13">9. 商業建議</h2>
 <div class="tscroll"><table>
@@ -827,15 +878,17 @@ footer .sp{flex:1}
 - <strong>「設立日期」≠ 開店日期</strong>:遷址、改組、分公司重編都會產生新的稅籍登記。故年代結構談的是「登記進場」而非「開店」,進場曲線不可直接讀成展店曲線。
 - <strong>在營檔的村里級定位尚未完成</strong>:24,488 筆地址受 TGOS 每日 10,000 筆配額限制,故 stock/flow 目前只有鄉鎮級結果,村里級僅 closure 一項。
 - <strong>空間相依只修了推論、沒修模型</strong>:已改用鄉鎮層 cluster-robust SE(SE 膨脹 2.2×,結論不變),但未改配適 SAR/SEM/CAR;若空間落後項真的該進模型,點估計本身也會移動。
-- <strong>競爭圖層涵蓋四大超商但非全部取貨通路</strong>:全家便利購等小型通路未納入。萊爾富併入(+15.1%)未改動白地清單,顯示排序對通路涵蓋範圍不敏感,但不保證對所有通路皆然。</p>
+- <strong>競爭圖層涵蓋四大超商但非全部取貨通路</strong>:全家便利購等小型通路未納入。萊爾富併入(+15.1%)未改動白地清單,顯示排序對通路涵蓋範圍不敏感,但不保證對所有通路皆然。
+- <strong>「競爭密度代表需求」只在 1 公里以內站得住</strong>:控制人口密度、所得、年齡與縣市後,蝦皮與競爭門市的共位在 1.5 km 以上完全消失(§2a)。而 <code>market_type</code> 的「競爭已佔」是拿 <strong>15 分鐘行車 catchment</strong> 算的,遠大於 1 公里——在那個尺度上,競爭密度不帶人口與所得以外的資訊。<code>demand_score</code> 本來就沒納入競爭密度(故無重複計分),<code>market_type</code> 也只當「分流到加密或拓點」的標籤而非加分項,結論與清單皆不受影響;受影響的是<strong>敘事</strong>:不該再把「競爭已佔」讀成需求已被市場驗證。
+- <strong>§2a 的 250 m 超額(1.43×)是上界</strong>:虛無點在村里多邊形內均勻散布,而有蝦皮的村里等效半徑中位數只有 343 m,虛無無法重現「店都開在同一條街上」。要收緊需要一般營業登記當「商業店面」的抽樣母體;本專案只定位了 4711xx 類別,做不到。</p>
 <p><strong>下一階段</strong></p>
 <p>上面這些限制哪幾條值得先解、哪幾條是資料本身不存在(解不了),已整理成 <strong><a href="../docs/planning/05_Phase2規劃.md"><code>docs/planning/05_Phase2規劃.md</code></a></strong>。其中唯一「越早開始越值錢」的是<strong>建立門市與稅籍的多期快照序列</strong>——稅籍檔沒有歇業日期,門市生命週期分析要的不是更好的方法,而是<strong>時間</strong>,而時間只能從今天開始累積。</p>
 <hr />
 <h2 id="s15">11. 結論</h2>
-<p><strong>一、「白地」不是一個同質的概念,而是兩種成因與處方都不同的缺口。</strong>把可及性拆成「人均服務不足」與「絕對覆蓋不足」後,兩張清單的地理分布幾乎不重疊:前者集中在北北桃新市鎮與都會外緣(林口、龜山、北投、龍潭),那裡有店、有需求、但蝦皮相對競爭取貨網的密度只有約兩成;後者集中在離島與農業縣(金門、貢寮、小琉球、東石、北門),那裡連一家都沒有,而競爭超商的存在證明需求是真實的。把兩者混成單一排名,會讓 618 個未服務村里被人口基數更大的都會村里淹沒。</p>
+<p><strong>一、「白地」不是一個同質的概念,而是兩種成因與處方都不同的缺口。</strong>把可及性拆成「人均服務不足」與「絕對覆蓋不足」後,兩張清單的地理分布幾乎不重疊:前者集中在北北桃新市鎮與都會外緣(林口、龜山、北投、龍潭),那裡有店、有需求、但蝦皮相對競爭取貨網的密度只有約兩成;後者集中在離島與農業縣(金門、貢寮、小琉球、東石、北門),那裡連一家都沒有,而競爭超商的存在至少證明那裡養得起一家取貨點(§2a 之後這句話要收斂:在 15 分鐘 catchment 的尺度上,競爭密度不比人口與所得多說什麼)。把兩者混成單一排名,會讓 618 個未服務村里被人口基數更大的都會村里淹沒。</p>
 <p><strong>一之二、「沒有店」本身還可以再拆一層,而這一層改變了處方。</strong>把在營與已歇業兩份稅籍檔交叉,現在完全沒有超商的 2,736 個村里裡,<strong>823 個(30.1%、148 萬人)是「試過但退出」,1,913 個是「從未有過」</strong>;前者的需求中位(−0.303)顯著高於後者(−0.766),Mann–Whitney p = 1.2e-127。<strong>「現在沒店」不等於「需求不足」。</strong> 對退出過的村里,該問的是「上次為什麼收掉、這次店型與成本結構有什麼不一樣」;只有「從未有過」那一群才是純粹未被檢定的機會。</p>
 <p><strong>二、對應的兩套處方在量級上互補,不是替代。</strong>MCLP 前 30 點覆蓋 55% 的未服務人口(貪婪解 = CBC 精確最佳解),之後邊際遞減;加密前 ~50 點削減約三分之二的人均缺口,但要把擁擠新市鎮完全拉到全台中位需 ~120–190 點。拓點買的是覆蓋廣度,加密守的是高需求區的市佔——前者少點大效果,後者是持續投入。</p>
-<p><strong>三、結論的強度取決於它被檢定過幾次,而不是它聽起來多合理。</strong>參數層面:<code>ws_absolute</code> 在 6 種擾動下 ρ = 1.00、Top-50 重疊 100%;<code>ws_percapita</code> ρ = 0.90–1.00;MCLP 的村里層級選點對半徑敏感(Jaccard 低至 0.05),但目標縣市 Jaccard 0.80–1.00。外部層面:自建的 demand_score 通過了與本專案完全獨立的財政部稅籍超商效標(鄉鎮級在營存量 p = 0.0017;歷來登記推到村里級後 cluster-robust p = 4.2e-14);容量不等價的情境掃描不翻盤(ρ ≥ 0.987);cross-K 證實蝦皮確實在街廓尺度貼著競爭網開。<strong>因此 MCLP 應被讀成「優先區位/縣市」而非確定門市地址,而白地排序本身是穩健的。</strong></p>
+<p><strong>三、結論的強度取決於它被檢定過幾次,而不是它聽起來多合理。</strong>參數層面:<code>ws_absolute</code> 在 6 種擾動下 ρ = 1.00、Top-50 重疊 100%;<code>ws_percapita</code> ρ = 0.90–1.00;MCLP 的村里層級選點對半徑敏感(Jaccard 低至 0.05),但目標縣市 Jaccard 0.80–1.00。外部層面:自建的 demand_score 通過了與本專案完全獨立的財政部稅籍超商效標(鄉鎮級在營存量 p = 0.0017;歷來登記推到村里級後 cluster-robust p = 4.2e-14);容量不等價的情境掃描不翻盤(ρ ≥ 0.987);cross-K 證實蝦皮確實在街廓尺度貼著競爭網開,且該共位在控制人口密度、所得、年齡與縣市之後<strong>只在 1 公里以內存活</strong>(250 m 1.43×)。<strong>因此 MCLP 應被讀成「優先區位/縣市」而非確定門市地址,而白地排序本身是穩健的。</strong></p>
 <p><strong>三之二、也包括「發現自己用錯資料以後做了什麼」。</strong>本報告 8 月 3 日版的外部效標誤用了財政部的「已歇業」名冊。發現的方式是拿本專案自抓的 14,077 家現營門市反查——重合率只有 0.6%,一份宣稱是在營超商的檔案不可能長這樣。更正後 flow 由「未通過」變成「邊際通過」,林口的關鍵數字由「低於中位」變成「高於中位」,一條主要論述因此被刪除。更正紀錄完整保留在 <a href="validation.html"><code>P1_VALIDATION.md</code></a>,因為可複核性包含負面結果。</p>
 <p><strong>四、效標的強度差異,決定了整份報告的定位。</strong>demand_score 解釋得了超商<strong>存量</strong>(p = 0.0017)與業者<strong>歷來試過哪裡</strong>(p = 1.1e-08),卻幾乎解釋不了近年新設的<strong>流量</strong>——控制期初供給密度後 p = 0.18。把效標拆成連鎖 / 獨立兩個子集後,這一點變得更清楚:stock 與 closure 在兩邊都成立,但 <strong>flow 在連鎖子集是完全平的</strong>(ρ = +0.08, p = 0.47),那個「邊際顯著」全部來自獨立商號。<strong>近年連鎖超商的展店落點與本模型的需求分數無關。</strong>這意味著本報告是<strong>規範性</strong>的——它回答「依需求與可及性該往哪開」,不回答「業者接下來會往哪開」。兩者的落差正是機會的來源:林口區需求全國第 2、每萬人在營超商 10.27 家(略高於全國中位 9.20),但歇業率只有 0.359(全國第 27 百分位),是少數「開了就活得下來」的高需求市場;蝦皮在那裡的缺口(21 : 競爭 80)因此是<strong>通路配置</strong>的缺口,不是需求的缺口。更要緊的是另一個方向的邊界:<strong>歇業率隨需求單調上升</strong>(0.361 → 0.494,p = 5.3e-11),所以 demand_score 量的是零售活動強度、不是存活機率。任何把本清單當成「市場預測」「開店成功率」或「ROI 排名」的用法,都超出證據所能支撐的範圍。</p>
 <p><strong>五、還沒被解決的核心限制</strong>——沒有包裹量與租金資料,所以「高優先機會區」不能升格為 ROI;稅籍檔完全沒有歇業日期,故 flow 是「新設且存活」(存活者偏誤)、closure 是歷年累積(無法切期別,也無法區分搬遷與真正退出),要處理需多期快照;效標的連鎖 / 獨立拆分靠營業人名稱字串,以自有商號登記的加盟店(約 8%)會被歸進獨立側;在營檔的村里級定位受 TGOS 配額限制尚未完成,故 stock/flow 目前只有鄉鎮級;空間相依只修了推論(cluster-robust SE),未改配適 SAR/SEM/CAR,若空間落後項真的該進模型,點估計本身也會移動。這幾項都不影響上述結論的方向,但決定了它們能被推到多遠。</p>
@@ -935,9 +988,14 @@ footer .sp{flex:1}
 <td>cross-K 共位檢定 + 街廓尺度衰減</td>
 <td><code>src/viz/crossk_plot.py</code></td>
 </tr>
+<tr>
+<td><code>p1_crossk_adjusted.png</code></td>
+<td>控制都市條件與縣市後的共位殘量,附 7-11 校準線</td>
+<td><code>src/viz/crossk_adjusted_plot.py</code></td>
+</tr>
 </tbody>
 </table></div>
-<p><strong>核心引擎</strong>:<code>accessibility.py</code>(E2SFCA)、<code>mclp.py</code>(選點)、<code>densify.py</code>(加密)、<code>sensitivity.py</code>(檢定)、<code>calibrate_detour.py</code>(繞路校準)、<code>validate_taxreg.py</code> / <code>validate_taxreg_village.py</code> / <code>validate_taxreg_purity.py</code>(外部驗證)、<code>whitespace_closure.py</code>(白地成因)、<code>site_risk.py</code>(選點的登記史風險欄)、<code>cannibalization.py</code>(選點的分流風險欄)、<code>store_vintage.py</code>(展店年代結構)、<code>taxreg_editions.py</code>(多期在營檔 → 存量面板與區間設限退場)、<code>exit_hazard.py</code>(離散時間 hazard)、<code>snapshot.py</code>(每週門市快照)、<code>spatial_diagnostics.py</code>(空間自相關與 cluster-robust)、<code>crossk.py</code>(點過程)、<code>capacity_sensitivity.py</code>(容量情境),皆於 <code>src/pipeline/</code>。</p></article>
+<p><strong>核心引擎</strong>:<code>accessibility.py</code>(E2SFCA)、<code>mclp.py</code>(選點)、<code>densify.py</code>(加密)、<code>sensitivity.py</code>(檢定)、<code>calibrate_detour.py</code>(繞路校準)、<code>validate_taxreg.py</code> / <code>validate_taxreg_village.py</code> / <code>validate_taxreg_purity.py</code>(外部驗證)、<code>whitespace_closure.py</code>(白地成因)、<code>site_risk.py</code>(選點的登記史風險欄)、<code>cannibalization.py</code>(選點的分流風險欄)、<code>store_vintage.py</code>(展店年代結構)、<code>taxreg_editions.py</code>(多期在營檔 → 存量面板與區間設限退場)、<code>exit_hazard.py</code>(離散時間 hazard)、<code>snapshot.py</code>(每週門市快照)、<code>spatial_diagnostics.py</code>(空間自相關與 cluster-robust)、<code>crossk.py</code>(點過程)、<code>crossk_adjusted.py</code>(帶共變數的強度模型與校準基準)、<code>capacity_sensitivity.py</code>(容量情境),皆於 <code>src/pipeline/</code>。</p></article>
 </div>
 
 <footer><div class="wrap"><div class="row">
