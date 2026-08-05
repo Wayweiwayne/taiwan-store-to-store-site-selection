@@ -94,10 +94,27 @@ def main() -> None:
     late["已進歇業檔"] = 1 - late["survival_chain"]
     print(late[["roc_year", "n_entry_chain", "已進歇業檔", "曝險年數"]]
           .to_string(index=False, float_format=lambda x: f"{x:.3f}"))
-    print("  → 曝險更短的 111、112 年世代早夭率反而高於 110 年世代,"
-          "\n     不像新市場進入,更像同一批店面在登記上反覆進出"
-          "(遷址、改組、加盟主換手、分公司重編)"
-          "\n  ⚠ 無歇業日期,故只能比相對速率、算不出任何一年的期末存量與淨成長。")
+    print("  → 曝險更短的 111、112 年世代早夭率反而高於 110 年世代。"
+          "\n  ⚠ 這條倒掛是 OK 一家造成的,見下表;無歇業日期,故只能比相對速率。")
+
+    # 把上面那條倒掛按品牌拆開。合計看到的「晚近世代早夭率反而更高」若只出現在
+    # 一個品牌身上,「這個產業在汰換而不是開拓」就不成立——那是那家的退場,
+    # 不是全業界的飽和。多期在營檔(taxreg_editions.py)另從存量側驗證同一件事。
+    cb = w[w["brand"].isin(CHAIN) & w["roc_year"].between(108, 113)]
+    ent = cb.pivot_table(index="roc_year", columns="brand", values="alive",
+                         aggfunc="size").fillna(0).astype(int)
+    srv = cb.pivot_table(index="roc_year", columns="brand", values="alive",
+                         aggfunc="mean")
+    print("\n=== 同一條倒掛按品牌拆開:進場數 / 至今仍在營比率 ===")
+    print("進場登記數")
+    print(ent.to_string())
+    print("\n至今仍在營比率")
+    print(srv.to_string(float_format=lambda x: f"{x:.3f}"))
+    print("  → 統一、全家、萊爾富的晚近世代存活率是**上升**的;倒掛只出現在 OK,"
+          "\n     且 OK 民國 111–113 的進場數是 108–109 的 4–6 倍。"
+          "\n  → 「近年進場多為汰換」在三家健康連鎖身上不成立(見 §1e′)。")
+    cohort = pd.concat([ent.add_suffix("_進場"), srv.add_suffix("_存活")], axis=1)
+    cohort.to_csv(PROCESSED / "store_vintage_brand_cohort.csv", encoding="utf-8-sig")
 
     b = (w.groupby("brand")
           .agg(n_entry=("alive", "size"), n_alive=("alive", "sum"),
@@ -110,6 +127,7 @@ def main() -> None:
 
     print(f"\n[written] {PROCESSED / 'store_vintage.csv'}")
     print(f"[written] {PROCESSED / 'store_vintage_brand.csv'}")
+    print(f"[written] {PROCESSED / 'store_vintage_brand_cohort.csv'}")
 
 
 if __name__ == "__main__":

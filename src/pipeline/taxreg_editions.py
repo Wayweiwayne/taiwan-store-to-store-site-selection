@@ -129,5 +129,58 @@ def build() -> pd.DataFrame:
     return res
 
 
+def flows() -> pd.DataFrame:
+    """各期間、各品牌的進場 / 退場 / 淨成長。
+
+    §1e 只能從同世代存活率**反推**「這個產業在汰換而不是開拓」,並且明講
+    「無歇業日期,故算不出任何一年的期末存量與淨成長」。有了多期在營檔,
+    這兩個量可以直接數出來,不必再靠推論。
+
+    進場含遷址、改組、分公司重編造成的新登記,故是「登記進場」而非「開店」,
+    與 §1e 的口徑一致。
+    """
+    eds = {d: extract(d, p) for d, p in EDITIONS}
+    dates = [d for d, _ in EDITIONS]
+    ids = {d: dict(zip(eds[d]["統一編號"], label_brand(eds[d]["營業人名稱"])))
+           for d in dates}
+
+    rows = []
+    for a, b in zip(dates, dates[1:]):
+        months = (pd.Timestamp(b) - pd.Timestamp(a)).days / 30.44
+        sa, sb = set(ids[a]), set(ids[b])
+        for brand in sorted(set(ids[a].values()) | set(ids[b].values())):
+            ba = {u for u in sa if ids[a][u] == brand}
+            bb = {u for u in sb if ids[b][u] == brand}
+            ent, ext = len(bb - ba), len(ba - bb)
+            rows.append({"期間": f"{a}→{b}", "月數": round(months, 1),
+                         "brand": brand, "期初": len(ba), "期末": len(bb),
+                         "進場": ent, "退場": ext, "淨成長": len(bb) - len(ba),
+                         "年化淨成長率": (len(bb) - len(ba)) / len(ba) * 12 / months
+                                        if ba else float("nan"),
+                         # 汰換 = 同期進退場中較小者,即「換掉而非增減」的部分
+                         "汰換率": min(ent, ext) / len(ba) if ba else float("nan")})
+    f = pd.DataFrame(rows)
+    p = PROCESSED / "taxreg_edition_flows.csv"
+    f.to_csv(p, index=False, encoding="utf-8-sig")
+
+    fmt = lambda x: f"{x:,.3f}" if isinstance(x, float) else f"{x:,}"
+    for per in f["期間"].unique():
+        print(f"\n=== {per}({f.loc[f['期間'] == per, '月數'].iat[0]} 個月)===")
+        print(f[f["期間"] == per]
+              .drop(columns=["期間", "月數"])
+              .to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+
+    chain = f[f["brand"] != "獨立/其他"]
+    print("\n=== 四大連鎖合計(含/不含 OK)===")
+    for label, sub in (("全部連鎖", chain),
+                       ("扣掉 OK", chain[chain["brand"] != "OK"])):
+        g = sub.groupby("期間")[["期初", "期末", "進場", "退場", "淨成長"]].sum()
+        print(f"\n{label}")
+        print(g.to_string())
+    print(f"\n[written] {p}")
+    return f
+
+
 if __name__ == "__main__":
-    build()
+    import sys
+    flows() if "--flows" in sys.argv else build()

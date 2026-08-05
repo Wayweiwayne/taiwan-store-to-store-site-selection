@@ -144,10 +144,11 @@ footer .sp{flex:1}
 <a href="#s9">7. 加密試算(對應白地 A)</a>
 <a href="#s10">8. 敏感度檢定</a>
 <a href="#s11">8.5 外部驗證與穩健性(Phase 1)</a>
-<a href="#s12">9. 商業建議</a>
-<a href="#s13">10. 限制與待辦</a>
-<a href="#s14">11. 結論</a>
-<a href="#s15">附錄:成果圖與腳本對照</a></div>
+<a href="#s12" class="sub">這一格後來被自己的續作推翻了一半</a>
+<a href="#s13">9. 商業建議</a>
+<a href="#s14">10. 限制與待辦</a>
+<a href="#s15">11. 結論</a>
+<a href="#s16">附錄:成果圖與腳本對照</a></div>
   </aside>
   <article><h2 id="s0">0. 一句話結論</h2>
 <p>全台 7,986 村里的取貨可及性分析指出<strong>兩種本質不同的白地</strong>:<strong>林口/龜山型</strong>(有店但人均密度落後競爭,需 densification)與<strong>金門/農業縣型</strong>(根本沒店,需 footprint 拓點)。前者補 ~50 點可削減約三分之二人均缺口,後者開 30 點即覆蓋逾半未服務人口。兩項結論皆通過參數敏感度檢定。</p>
@@ -526,6 +527,11 @@ footer .sp{flex:1}
 <td>同世代存活率連鎖 <strong>2.01 倍</strong>於獨立;近 6 年進場佔現存連鎖 <strong>30.9%</strong>,而民國 112 那批 3 年內已歿 <strong>25.7%</strong></td>
 </tr>
 <tr>
+<td><strong>上一格的「汰換」是全業界,還是一家的事?</strong></td>
+<td>Internet Archive 取回 4 期在營檔,<strong>直接數存量</strong>(上一格算不出的量)</td>
+<td><strong>上一格要修</strong>:扣掉 OK,連鎖年化淨成長 3.0 / 3.8 / 3.0% <strong>持平不減速</strong>;合計的減速全來自 <strong>OK 兩年 −57%</strong></td>
+</tr>
+<tr>
 <td>蝦皮是否貼著競爭網開?</td>
 <td>cross-K,虛無 = 人口加權隨機(非 CSR),199 次模擬</td>
 <td>全 12 個半徑顯著<strong>共位</strong>;超額 250 m 1.79× → 10 km 1.12×</td>
@@ -584,10 +590,43 @@ footer .sp{flex:1}
 <li><strong>現存連鎖登記有 30.9% 是最近 6 年(民國 109–114)才發生的</strong>,平均每年進場 823 家。</li>
 <li>而<strong>晚近世代的死亡速度快得不像新店</strong>:民國 112 年那批連鎖登記,三年內已有 <strong>25.7%</strong>進了歇業檔;111 年那批四年內 20.8%——都高於曝險更久的 110 年那批(13.7%)。</li>
 </ul>
-<p>一個真正在開拓新市場的通路,不會讓三年前開的店收掉四分之一。這種速率更像是<strong>同一批店面在登記上反覆進出</strong>(遷址、改組、加盟主換手、分公司重編,每次都製造一新一舊兩筆)。這類事件的落點由既有店網、租約與加盟主來源決定,本來就不該跟跨鄉鎮的需求分數相關——<strong>flow 效標測不到的不是需求,是「近年的進場量能絕大多數不是新市場進入」這件事本身。</strong></p>
+<p>一個真正在開拓新市場的通路,不會讓三年前開的店收掉四分之一。這種速率更像是<strong>同一批店面在登記上反覆進出</strong>(遷址、改組、加盟主換手、分公司重編,每次都製造一新一舊兩筆)。</p>
 <p>品牌別的啞鈴圖(右)另有一個作業上的警告:OK 歷來 1,956 筆登記只剩 <strong>361 家(18.5%)</strong>,其中 1,615 筆舊名全落在已歇業檔。只收新名會得到 99%,只收舊名 OK 會整條消失。</p>
 <blockquote>
 <p><strong>這一格的結論比其他格弱,必須一起讀</strong>:「設立日期」是<strong>稅籍登記</strong>的起始日,不是該地點第一次開店的日期。故本段談的是「登記進場」而非「開店」,也因為歇業檔無日期,<strong>算得出存活率、算不出淨成長</strong>——30.9% 是汰換強度的下界,不是淨增減。</p>
+</blockquote>
+<h3 id="s12">這一格後來被自己的續作推翻了一半</h3>
+<p>上面那句「算不出淨成長」正是問題所在:整段推論之所以要繞道世代存活率,就是因為存量數不出來。後來發現<strong>在營檔雖然每日覆寫、平台不留舊版,Internet Archive 卻留了十幾期</strong>——取一年一期即得 4 期(2023-05 / 2024-11 / 2025-11 / 2026-08)的存量面板,淨成長直接數得出來:</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>期間</th>
+<th style="text-align: right;">全部連鎖年化淨成長</th>
+<th style="text-align: right;"><strong>扣掉 OK</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2023-05 → 2024-11</td>
+<td style="text-align: right;">2.9%</td>
+<td style="text-align: right;"><strong>3.0%</strong></td>
+</tr>
+<tr>
+<td>2024-11 → 2025-11</td>
+<td style="text-align: right;">1.5%</td>
+<td style="text-align: right;"><strong>3.8%</strong></td>
+</tr>
+<tr>
+<td>2025-11 → 2026-08</td>
+<td style="text-align: right;">0.7%</td>
+<td style="text-align: right;"><strong>3.0%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>左欄那條漂亮的減速曲線,把 <strong>OK 一家</strong>拿掉之後整條平掉。OK 的存量是<strong>830 → 847 → 571 → 364,兩年 −57%</strong>;扣掉它,連鎖 3 年淨增 1,329 家、年化穩定在 ~3%。</p>
+<p>同一條世代表按品牌拆開也是一樣的結論:統一、全家、萊爾富的晚近世代存活率一路<strong>上升</strong>(民國 108 → 113:.855→.961、.871→.995、.795→.954),<strong>倒掛只出現在 OK</strong>(.355→.196),而 OK 民國 111–113 的「進場」數還是 108–109 的 4–6 倍——那是改組重編,不是展店。</p>
+<blockquote>
+<p><strong>修正</strong>:「近年進場多是汰換而非擴張」只對 OK 成立。三大連鎖是<strong>真實擴張</strong>,落點卻仍與 demand_score 無關——所以 flow 虛無結果的解釋要換成「連鎖擴張的落點由內部商圈規則與加盟主來源決定,本來就不跟跨鄉鎮的需求分數走」。這對本專案的定調沒有影響(白地清單仍是規範性建議),但少掉了一個站不住的佐證。完整推導、殘檔防護與外部交叉驗證見 <a href="validation.html"><code>P1_VALIDATION.md</code> §1e′</a>。</p>
 </blockquote>
 <figure><img src="../progress_reports/figures/p1_village_validation.png" alt="多重效標" loading="lazy"><figcaption>多重效標</figcaption></figure>
 <p>兩個狀態檔分開之後,同一個 demand_score 可以被問三個意義不同的問題,而答案的強度差很多:</p>
@@ -684,7 +723,7 @@ footer .sp{flex:1}
 <figure><img src="../progress_reports/figures/p1_crossk.png" alt="cross-K" loading="lazy"><figcaption>cross-K</figcaption></figure>
 <p>cross-K 證實了「競爭密度高 = 需求已驗證」這個假說的<strong>空間前提</strong>,但共位無法區辨「需求已驗證」「雙方共同追逐同一批街廓」「直接模仿選址」三種解釋,故第 10 節的用詞紀律維持不變:仍稱<strong>待檢驗假說</strong>。</p>
 <hr />
-<h2 id="s12">9. 商業建議</h2>
+<h2 id="s13">9. 商業建議</h2>
 <div class="tscroll"><table>
 <thead>
 <tr>
@@ -717,7 +756,7 @@ footer .sp{flex:1}
 </table></div>
 <p>兩者<strong>互補而非替代</strong>:MCLP 以少點覆蓋大量現未服務人口;加密守住高需求新市鎮的市佔。</p>
 <hr />
-<h2 id="s13">10. 限制與待辦</h2>
+<h2 id="s14">10. 限制與待辦</h2>
 <p><strong>資料</strong>
 - OK mart 366 家已定位併入;未定位 4 家(新莊三洋、敏實科大、苑裡億光、埔心新館)TGOS 門牌庫確實無此址。另 17 家雖有座標但屬模糊比對(門牌號非完全一致),定位誤差以百公尺計,已於 <code>geocode_source</code> 標記可追溯。
 - 萊爾富 1,860 家已定位 1,842 家(99.0%)併入,競爭網 14,077 家為四大超商完整覆蓋;併入後白地排序<strong>完全未動</strong>(ρ = 1.0000、Top-50 重疊 100%),僅 <code>market_type</code> 移動 272 個村里。未定位 18 家中 2 家地址無門牌號,其餘待下批 TGOS。
@@ -729,7 +768,7 @@ footer .sp{flex:1}
 - 二元覆蓋未計容量/擁擠;加密試算為一階人均可及估計,非門市營收模型。E2SFCA 的 <code>S_j = 1</code> 已做情境檢定(智取:一般 = 0.6–1.2),排序不翻盤;但仍不等於有真實容量資料。
 - <strong>模型是規範性而非描述性</strong>:外部驗證顯示 demand_score 解釋得了超商存量與歷來登記的分布,卻幾乎解釋不了近年新設分布(控制期初供給密度後 p = 0.18)。清單回答「該往哪開」,不回答「業者會往哪開」。
 - <strong>demand_score 量的是零售活動強度,不是存活機率</strong>:歇業率隨需求單調上升(五分位 0.361 → 0.494,p = 5.3e-11)。任何把白地分數當成「開店成功率」的用法都是誤用。
-- 稅籍檔無歇業日期(在營檔與已歇業檔都只有設立日期)→ flow 效標實為「新設<strong>且存活</strong>」,存在存活者偏誤;closure 效標則是<strong>歷年累積</strong>、無法切期別,也無法區分搬遷與真正退出。要處理需多期快照。(§8.5 的年代結構分析靠「在營 + 已歇業 = 完整世代表」繞開了進場側的存活者偏誤,但仍受同一限制:算得出各世代存活率,<strong>算不出</strong>任何一年的期末存量與淨成長。)
+- 稅籍檔無歇業日期(在營檔與已歇業檔都只有設立日期)→ flow 效標實為「新設<strong>且存活</strong>」,存在存活者偏誤;closure 效標則是<strong>歷年累積</strong>、無法切期別,也無法區分搬遷與真正退出。要處理需多期快照。(§8.5 的年代結構分析靠「在營 + 已歇業 = 完整世代表」繞開了進場側的存活者偏誤,但仍受同一限制:算得出各世代存活率,算不出任何一年的期末存量與淨成長。<strong>這一項已由 Internet Archive 的 4 期在營檔解除</strong>:存量、進退場、淨成長都直接數得出來,並得到 3,987 筆區間設限的退場資料。惟退場時點仍是區間設限,且「離開在營檔」含停業與統編變更,不等同歇業。)
 - <strong>「設立日期」≠ 開店日期</strong>:遷址、改組、分公司重編都會產生新的稅籍登記。故年代結構談的是「登記進場」而非「開店」,進場曲線不可直接讀成展店曲線。
 - <strong>在營檔的村里級定位尚未完成</strong>:24,488 筆地址受 TGOS 每日 10,000 筆配額限制,故 stock/flow 目前只有鄉鎮級結果,村里級僅 closure 一項。
 - <strong>空間相依只修了推論、沒修模型</strong>:已改用鄉鎮層 cluster-robust SE(SE 膨脹 2.2×,結論不變),但未改配適 SAR/SEM/CAR;若空間落後項真的該進模型,點估計本身也會移動。
@@ -737,7 +776,7 @@ footer .sp{flex:1}
 <p><strong>下一階段</strong></p>
 <p>上面這些限制哪幾條值得先解、哪幾條是資料本身不存在(解不了),已整理成 <strong><a href="../docs/planning/05_Phase2規劃.md"><code>docs/planning/05_Phase2規劃.md</code></a></strong>。其中唯一「越早開始越值錢」的是<strong>建立門市與稅籍的多期快照序列</strong>——稅籍檔沒有歇業日期,門市生命週期分析要的不是更好的方法,而是<strong>時間</strong>,而時間只能從今天開始累積。</p>
 <hr />
-<h2 id="s14">11. 結論</h2>
+<h2 id="s15">11. 結論</h2>
 <p><strong>一、「白地」不是一個同質的概念,而是兩種成因與處方都不同的缺口。</strong>把可及性拆成「人均服務不足」與「絕對覆蓋不足」後,兩張清單的地理分布幾乎不重疊:前者集中在北北桃新市鎮與都會外緣(林口、龜山、北投、龍潭),那裡有店、有需求、但蝦皮相對競爭取貨網的密度只有約兩成;後者集中在離島與農業縣(金門、貢寮、小琉球、東石、北門),那裡連一家都沒有,而競爭超商的存在證明需求是真實的。把兩者混成單一排名,會讓 618 個未服務村里被人口基數更大的都會村里淹沒。</p>
 <p><strong>一之二、「沒有店」本身還可以再拆一層,而這一層改變了處方。</strong>把在營與已歇業兩份稅籍檔交叉,現在完全沒有超商的 2,736 個村里裡,<strong>823 個(30.1%、148 萬人)是「試過但退出」,1,913 個是「從未有過」</strong>;前者的需求中位(−0.303)顯著高於後者(−0.766),Mann–Whitney p = 1.2e-127。<strong>「現在沒店」不等於「需求不足」。</strong> 對退出過的村里,該問的是「上次為什麼收掉、這次店型與成本結構有什麼不一樣」;只有「從未有過」那一群才是純粹未被檢定的機會。</p>
 <p><strong>二、對應的兩套處方在量級上互補,不是替代。</strong>MCLP 前 30 點覆蓋 55% 的未服務人口(貪婪解 = CBC 精確最佳解),之後邊際遞減;加密前 ~50 點削減約三分之二的人均缺口,但要把擁擠新市鎮完全拉到全台中位需 ~120–190 點。拓點買的是覆蓋廣度,加密守的是高需求區的市佔——前者少點大效果,後者是持續投入。</p>
@@ -746,7 +785,7 @@ footer .sp{flex:1}
 <p><strong>四、效標的強度差異,決定了整份報告的定位。</strong>demand_score 解釋得了超商<strong>存量</strong>(p = 0.0017)與業者<strong>歷來試過哪裡</strong>(p = 1.1e-08),卻幾乎解釋不了近年新設的<strong>流量</strong>——控制期初供給密度後 p = 0.18。把效標拆成連鎖 / 獨立兩個子集後,這一點變得更清楚:stock 與 closure 在兩邊都成立,但 <strong>flow 在連鎖子集是完全平的</strong>(ρ = +0.08, p = 0.47),那個「邊際顯著」全部來自獨立商號。<strong>近年連鎖超商的展店落點與本模型的需求分數無關。</strong>這意味著本報告是<strong>規範性</strong>的——它回答「依需求與可及性該往哪開」,不回答「業者接下來會往哪開」。兩者的落差正是機會的來源:林口區需求全國第 2、每萬人在營超商 10.27 家(略高於全國中位 9.20),但歇業率只有 0.359(全國第 27 百分位),是少數「開了就活得下來」的高需求市場;蝦皮在那裡的缺口(21 : 競爭 80)因此是<strong>通路配置</strong>的缺口,不是需求的缺口。更要緊的是另一個方向的邊界:<strong>歇業率隨需求單調上升</strong>(0.361 → 0.494,p = 5.3e-11),所以 demand_score 量的是零售活動強度、不是存活機率。任何把本清單當成「市場預測」「開店成功率」或「ROI 排名」的用法,都超出證據所能支撐的範圍。</p>
 <p><strong>五、還沒被解決的核心限制</strong>——沒有包裹量與租金資料,所以「高優先機會區」不能升格為 ROI;稅籍檔完全沒有歇業日期,故 flow 是「新設且存活」(存活者偏誤)、closure 是歷年累積(無法切期別,也無法區分搬遷與真正退出),要處理需多期快照;效標的連鎖 / 獨立拆分靠營業人名稱字串,以自有商號登記的加盟店(約 8%)會被歸進獨立側;在營檔的村里級定位受 TGOS 配額限制尚未完成,故 stock/flow 目前只有鄉鎮級;空間相依只修了推論(cluster-robust SE),未改配適 SAR/SEM/CAR,若空間落後項真的該進模型,點估計本身也會移動。這幾項都不影響上述結論的方向,但決定了它們能被推到多遠。</p>
 <hr />
-<h2 id="s15">附錄:成果圖與腳本對照</h2>
+<h2 id="s16">附錄:成果圖與腳本對照</h2>
 <div class="tscroll"><table>
 <thead>
 <tr>
@@ -843,7 +882,7 @@ footer .sp{flex:1}
 </tr>
 </tbody>
 </table></div>
-<p><strong>核心引擎</strong>:<code>accessibility.py</code>(E2SFCA)、<code>mclp.py</code>(選點)、<code>densify.py</code>(加密)、<code>sensitivity.py</code>(檢定)、<code>calibrate_detour.py</code>(繞路校準)、<code>validate_taxreg.py</code> / <code>validate_taxreg_village.py</code> / <code>validate_taxreg_purity.py</code>(外部驗證)、<code>whitespace_closure.py</code>(白地成因)、<code>site_risk.py</code>(選點風險欄)、<code>store_vintage.py</code>(展店年代結構)、<code>spatial_diagnostics.py</code>(空間自相關與 cluster-robust)、<code>crossk.py</code>(點過程)、<code>capacity_sensitivity.py</code>(容量情境),皆於 <code>src/pipeline/</code>。</p></article>
+<p><strong>核心引擎</strong>:<code>accessibility.py</code>(E2SFCA)、<code>mclp.py</code>(選點)、<code>densify.py</code>(加密)、<code>sensitivity.py</code>(檢定)、<code>calibrate_detour.py</code>(繞路校準)、<code>validate_taxreg.py</code> / <code>validate_taxreg_village.py</code> / <code>validate_taxreg_purity.py</code>(外部驗證)、<code>whitespace_closure.py</code>(白地成因)、<code>site_risk.py</code>(選點風險欄)、<code>store_vintage.py</code>(展店年代結構)、<code>taxreg_editions.py</code>(多期在營檔 → 存量面板與區間設限退場)、<code>snapshot.py</code>(每週門市快照)、<code>spatial_diagnostics.py</code>(空間自相關與 cluster-robust)、<code>crossk.py</code>(點過程)、<code>capacity_sensitivity.py</code>(容量情境),皆於 <code>src/pipeline/</code>。</p></article>
 </div>
 
 <footer><div class="wrap"><div class="row">
