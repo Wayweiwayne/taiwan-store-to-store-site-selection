@@ -142,6 +142,10 @@ def prepare_tgos_upload(kind: str = "open") -> None:
         return
     # 只產「下一批」一個檔:配額是每日制,一次給多檔只會讓超額的批次整批作廢。
     ch = up.iloc[:TGOS_CHUNK]
+    # TGOS 只檢查「欄位數量」,不會告訴你是哪一列壞掉:地址裡殘留一個逗號就會
+    # 讓整檔在上傳時被退回。clean_addr 已負責清除,這裡再擋一次以免日後改壞。
+    bad = ch[ch["Address"].str.contains(r"[,，]", regex=True)]
+    assert bad.empty, f"地址殘留逗號,TGOS 會退整檔:\n{bad[['id', 'Address']]}"
     p = INTERIM / f"{prefix}_{ch['id'].iat[0]:05d}_{ch['id'].iat[-1]:05d}.csv"
     ch.to_csv(p, index=False, encoding="utf-8-sig")
     print(f"[written] {p} ({len(ch):,} 筆)")
@@ -217,8 +221,9 @@ def report(name: str, y: np.ndarray, z: np.ndarray, logpop: np.ndarray,
     print(f"  [M1] ~ demand              β = {m1.params[1]:+.4f}"
           f"  (×{np.exp(m1.params[1]):.3f}/SD)  LR χ²={chi2:.1f}, p={p:.3g}")
     print(f"       Spearman(demand, 每萬人店數) ρ = {rho:+.3f}(p = {prho:.3g})")
-    row = {"criterion": name, "total": float(y.sum()),
-           "m1_beta_demand": float(m1.params[1]), "m1_lr_chi2": float(chi2),
+    row = {"criterion": name, "total": float(y.sum()), "n_unit": int(len(y)),
+           "m1_beta_demand": float(m1.params[1]),
+           "m1_se_demand": float(m1.bse[1]), "m1_lr_chi2": float(chi2),
            "m1_lr_p": float(p), "spearman_rho": float(rho),
            "spearman_p": float(prho), "aic_null": float(m0.aic),
            "aic_m1": float(m1.aic)}
@@ -257,8 +262,10 @@ def report_closure_rate(n_closed: np.ndarray, n_open: np.ndarray,
     print(f"  [M1] logit(歇業率) ~ demand   β = {m1.params[1]:+.4f}"
           f"  (OR {np.exp(m1.params[1]):.3f}/SD)  LR χ²={chi2:.1f}, p={p:.3g}")
     print(f"       Spearman(demand, 歇業率) ρ = {rho:+.3f}(p = {prho:.3g})")
-    return {"criterion": "closure_rate:歷來歇業/歷來登記", "total": float(n_closed.sum()),
-            "m1_beta_demand": float(m1.params[1]), "m1_lr_chi2": float(chi2),
+    return {"criterion": "closure_rate:歷來歇業/歷來登記",
+            "total": float(n_closed.sum()), "n_unit": int(ok.sum()),
+            "m1_beta_demand": float(m1.params[1]),
+            "m1_se_demand": float(m1.bse[1]), "m1_lr_chi2": float(chi2),
             "m1_lr_p": float(p), "spearman_rho": float(rho),
             "spearman_p": float(prho), "aic_null": float(m0.aic),
             "aic_m1": float(m1.aic)}

@@ -76,7 +76,18 @@ def clean_addr(s: str) -> str:
     prev = None
     while prev != s:  # 三重以上門牌需反覆收斂
         prev, s = s, COMPOUND.sub("", s)
-    return FLOOR.sub("號", s).strip()
+    s = FLOOR.sub("號", s).strip()
+    # 殘留逗號一定要清掉:TGOS 批次檔是 CSV,地址裡留一個半形或全形逗號會被
+    # 算成多一個欄位,整個檔在上傳時就被擋下(「欄位數量不正確」),而且錯誤
+    # 訊息不會指出是哪一列。COMPOUND 收不掉的非標準複合門牌會走到這裡,例如
+    # 「南雅東路31之1,31之5,-6,-7號」。逗號在門牌裡永遠是「多門牌並列」,
+    # 故取第一個門牌而非整串刪除——刪除會黏成「31之131之5之6之7號」這種假門牌。
+    s = re.split(r"[,，]", s)[0]
+    # 切掉後半段會連「號」一起切走(「…31之1」),補回來;若整串根本沒有門牌
+    # 數字(純路名)就維持原樣,硬加一個「號」只會讓 TGOS 查無此址。
+    if not s.endswith("號") and HOUSE_NO.search(f"{s}號"):
+        s += "號"
+    return s
 
 
 def _needs_retry(result: pd.DataFrame) -> pd.Series:
