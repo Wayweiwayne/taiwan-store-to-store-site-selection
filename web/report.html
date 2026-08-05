@@ -466,6 +466,10 @@ footer .sp{flex:1}
 </table></div>
 <p><strong>兩線分歧是核心訊息</strong>:前 ~50 點就削減約三分之二的整體人均缺口(邊際遞減);但要把擁擠新市鎮村里<strong>完全</strong>拉到全台中位需 ~120–190 點——因這些村里人口基數大、人均分母重。</p>
 <p>補點鄉鎮:北投 9、龍潭 7、后里 7、龜山 7、士林 5 ——集中於北北桃新市鎮/都會外緣,符合林口型定位。</p>
+<blockquote>
+<p><strong>⚠ 這張表少了一欄,而那一欄會改變怎麼用它(§8.5 §1g)。</strong>缺口是按 <code>A</code> 定義的,<code>A</code> 確實被補上了——但 <code>A</code> 是<strong>人均</strong>量,同一群人被兩家店服務,兩家的 <code>R_j</code> 都會被稀釋。所以貼著既有蝦皮開的新點,帳面上照樣抬高 <code>A</code>,實際上只是把既有門市的取件量分掉。缺口函數對這件事完全無感。用 Huff 疊加把分流量算出來:<strong>這 200 點吃下 126.5 萬人,只有 25.8% 是淨新增</strong>(MCLP 清單當對照組是 78.1%,證明量表本身站得住)。上表的「前 50 點削減三分之二缺口」技術上仍成立,但那三分之二裡約四分之三是<strong>重新分配</strong>。
+這<strong>不推翻</strong>「拓點買廣度、加密守市佔」的結論,反而給了它量化版本:加密守的確實是市佔(把既有客留在自家網內),不是新客。但清單的用法要改成兩段式——先用 <code>cannibalization</code> 欄濾掉 88 個增益薄/換位點,剩下 112 點再看 <code>evidence</code> 欄的在地佐證。更根本的問題是<strong>目標函數少一項</strong>:貪婪順序與淨新增人口的 ρ 只有 −0.265,改按淨新增取前 50 點效果差 <strong>1.99 倍</strong>。加欄位補不了這個,要重寫目標(Phase 2)。</p>
+</blockquote>
 <hr />
 <h2 id="s10">8. 敏感度檢定</h2>
 <p>one-at-a-time 單參數擾動:β 6→4/8、t_max 15→12/20、detour 1.31→1.20/1.45、MCLP 的 SERVE_MIN 與 COVER_MIN 10→8/15。</p>
@@ -478,7 +482,7 @@ footer .sp{flex:1}
 <p><strong>誠實解讀</strong>:MCLP 輸出應視為<strong>優先「區位/縣市」</strong>,而非確定門市地址;策略層級結論(離島/農業縣覆蓋增量最高、邊際遞減、前 30 點覆蓋逾半)在所有設定下一致。</p>
 <hr />
 <h2 id="s11">8.5 外部驗證與穩健性(Phase 1)</h2>
-<p>第 8 節檢定的是「參數換了會不會變」,這節檢定的是十一件更根本的事,細節見 <strong><a href="validation.html"><code>P1_VALIDATION.md</code></a></strong>。</p>
+<p>第 8 節檢定的是「參數換了會不會變」,這節檢定的是十二件更根本的事,細節見 <strong><a href="validation.html"><code>P1_VALIDATION.md</code></a></strong>。</p>
 <blockquote>
 <p>⚠ <strong>本節於 2026-08-04 全面更正。</strong> 財政部稅籍開放資料拆成三個檔案,前版誤把「停業以外之非營業中」(<code>BGMOPEN1Y.csv</code>,即<strong>歷來已歇業</strong>名冊)當成在營超商。以本專案自抓的 14,077 家現營門市反查,該檔重合率只有 <strong>0.6%</strong>,換成正確的 <code>BGMOPEN1.csv</code> 後跳到 <strong>58.6%</strong>。更正的完整經過、被推翻的主張、以及哪些數字其實只是標籤錯了,記在 <a href="validation.html"><code>P1_VALIDATION.md</code></a> 的「資料更正紀錄」。</p>
 </blockquote>
@@ -535,6 +539,11 @@ footer .sp{flex:1}
 <td><strong>需求低的地方,店真的比較容易關嗎?</strong></td>
 <td>72,188 店期 × 離散時間 hazard(logit,鄉鎮層 cluster-robust;控期間長度、店齡、期初飽和度)</td>
 <td><strong>未通過,且是很緊的虛無</strong>:OR = 0.975/SD、<strong>CI [0.93, 1.02]</strong>;同式子裡 log(店齡) p = 2e-09,故非檢力問題</td>
+</tr>
+<tr>
+<td><strong>加密清單的增益是新客,還是既有客?</strong></td>
+<td>Huff 疊加算分流,量損分回各既有店並看該店負載;MCLP 清單當對照組</td>
+<td>加密 200 點吃下 126.5 萬人<strong>僅 25.8% 是淨新增</strong>(MCLP 對照 <strong>78.1%</strong>);<strong>88 點(44%)建議降序</strong>;貪婪順序 × 淨新增 <strong>ρ = −0.265</strong></td>
 </tr>
 <tr>
 <td>蝦皮是否貼著競爭網開?</td>
@@ -723,6 +732,41 @@ footer .sp{flex:1}
 </tbody>
 </table></div>
 <p>這一欄不是可行性評分,是<strong>證據充分度</strong>的標記——「無紀錄」不代表不該去,而是代表這一點必須靠實勘而非本模型來決定。</p>
+<p><strong>同樣的作法用第二次,問的是完全不同的事:這個增益是新的,還是從自己人身上搬過來的?</strong>加密清單只算理論可及性增益,而 E2SFCA 的 <code>A</code> 是人均量——貼著既有蝦皮開的新點照樣抬高 <code>A</code>,實際上多半只是分掉既有門市的量。用 Huff 疊加把分流算出來,結論很硬:<strong>加密 200 點吃下 126.5 萬人,只有 25.8% 是淨新增服務人口。</strong><code>MCLP</code> 清單當對照組(絕對覆蓋鏡頭,照定義附近沒蝦皮)得 <strong>78.1%</strong>,證明量表本身沒問題。</p>
+<p>分流比在西部平原會飽和到沒有鑑別力(93.3% 的村里 15 分內都有蝦皮,加密清單的分流比中位是100.0%),所以真正該看的是<strong>量掉在哪一家、那一家忙不忙</strong>——分流一家爆量的店是<strong>減壓</strong>、正是加密的目的;分流一家本來就沒人的店才是浪費。兩者算出的衝擊可以一樣大。</p>
+<div class="tscroll"><table>
+<thead>
+<tr>
+<th>分級(<code>cannibalization</code> 欄)</th>
+<th style="text-align: right;">MCLP 30</th>
+<th style="text-align: right;">加密 200</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>低分流 / 中分流(過半是淨新增)</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">56</td>
+</tr>
+<tr>
+<td>減壓(分流對象是高負載店,正是加密目的)</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">48</td>
+</tr>
+<tr>
+<td>高分流但淨增仍可觀</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td><strong>增益薄 / 換位風險(建議降序或改址)</strong></td>
+<td style="text-align: right;"><strong>0</strong></td>
+<td style="text-align: right;"><strong>88</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>對照組零個落在最後一列,加密清單有 <strong>44%</strong>。更根本的是<strong>目標函數少一項</strong>:貪婪順序與淨新增人口的 Spearman ρ 只有 −0.265,改按淨新增取前 50 點,效果差 <strong>1.99 倍</strong>。加欄位補不了這個,要重寫目標(列入 Phase 2)。</p>
+<p>還有一條最刺的:50 個低分流點裡有 <strong>45 個(90%)本身就落在既有蝦皮 15 分集水區外</strong>——「加密」清單裡唯一產生淨新增的那批點,做的其實是<strong>偏鄉覆蓋</strong>,和 MCLP 的工作重疊。</p>
 <figure><img src="../progress_reports/figures/p1_spatial_diagnostics.png" alt="空間自相關診斷" loading="lazy"><figcaption>空間自相關診斷</figcaption></figure>
 <p>村里級推論還有一個沒被上面幾格處理掉的弱點:上述檢定把 7,708 個村里當成<strong>彼此獨立</strong>的觀測,但相鄰村里的殘差顯然相關,這會讓標準誤低估、p 值過小。這一格就是去量它。Moran's I(KNN k=8、999 次排列)顯示 closure 模型的殘差確實還有空間自相關(I = +0.154,p = 0.001),改用<strong>鄉鎮層 cluster-robust</strong> 標準誤後 SE 膨脹 2.2 倍——所以 1.4e-47 那種數字本來就不該直接引用,誠實的值是 <strong>p = 4.2e-14</strong>。但點估計不動、z 仍有 7.6,<strong>結論不翻盤</strong>。</p>
 <p>順帶產出一個獨立佐證:白地 A 人均服務不足的 Moran's I 高達 <strong>+0.646</strong>,把第 5 節「林口/龜山連片」這個肉眼印象變成可讀的統計量,也解釋了為何加密試算中一店的貢獻會外溢到多個鄰近村里。<strong>這一格修的是推論不是模型</strong>——SAR/SEM/CAR 會改動點估計本身,不在本階段範圍。</p>
@@ -775,6 +819,7 @@ footer .sp{flex:1}
 - 直線 × 繞路係數近似路網,非實際 routing;離島「最近店時間」含跨海代理距離,為相對排序用、非實際航程。
 - 候選點以村里代表點近似;實務選址需疊合租金、人流、既有點位。
 - 二元覆蓋未計容量/擁擠;加密試算為一階人均可及估計,非門市營收模型。E2SFCA 的 <code>S_j = 1</code> 已做情境檢定(智取:一般 = 0.6–1.2),排序不翻盤;但仍不等於有真實容量資料。
+- <strong>加密的目標函數少了「淨新增」這一項</strong>:缺口消除只問 <code>A</code> 有沒有到中位,不問 <code>A</code> 從哪來。結果是這 200 點吃下的量只有 25.8% 是淨新增,且貪婪順序與淨新增 ρ 僅 −0.265。已做成 <code>cannibalization</code> 欄可事後過濾,但正解是重寫目標(Phase 2)。另注意:分流量與「被分流店負載」都是 <strong>Huff 行為假設下的模型量</strong>,不是取件量實測——只能當相對排序,不能讀成「會掉幾成業績」。
 - <strong>模型是規範性而非描述性</strong>:外部驗證顯示 demand_score 解釋得了超商存量與歷來登記的分布,卻幾乎解釋不了近年新設分布(控制期初供給密度後 p = 0.18)。清單回答「該往哪開」,不回答「業者會往哪開」。
 - <strong>demand_score 量的是零售活動強度,不是存活機率</strong>:任何把白地分數當成「開店成功率」的用法都是誤用。歷來累積歇業率隨需求單調上升(0.361 → 0.494,p = 5.3e-11);但改問<strong>當期條件風險</strong>(72,188 店期 × 離散時間 hazard)後兩者<strong>正交</strong>(OR = 0.975/SD、CI [0.93, 1.02])——所以精確的說法是「需求與存活無關」,而不是「需求高反而危險」。
 - <strong>§1f 的虛無有多少是尺度造成的,還不知道</strong>:demand_score 是鄉鎮級(僅 298 個有效鄉鎮),退場卻是單店事件,決定它的多半是街廓級的位置品質與租約。在營檔 TGOS 定位完成後應在村里級重跑(§1b 在村里級把 closure 的 χ² 從 32.6 拉到 210.0)。
@@ -892,7 +937,7 @@ footer .sp{flex:1}
 </tr>
 </tbody>
 </table></div>
-<p><strong>核心引擎</strong>:<code>accessibility.py</code>(E2SFCA)、<code>mclp.py</code>(選點)、<code>densify.py</code>(加密)、<code>sensitivity.py</code>(檢定)、<code>calibrate_detour.py</code>(繞路校準)、<code>validate_taxreg.py</code> / <code>validate_taxreg_village.py</code> / <code>validate_taxreg_purity.py</code>(外部驗證)、<code>whitespace_closure.py</code>(白地成因)、<code>site_risk.py</code>(選點風險欄)、<code>store_vintage.py</code>(展店年代結構)、<code>taxreg_editions.py</code>(多期在營檔 → 存量面板與區間設限退場)、<code>exit_hazard.py</code>(離散時間 hazard)、<code>snapshot.py</code>(每週門市快照)、<code>spatial_diagnostics.py</code>(空間自相關與 cluster-robust)、<code>crossk.py</code>(點過程)、<code>capacity_sensitivity.py</code>(容量情境),皆於 <code>src/pipeline/</code>。</p></article>
+<p><strong>核心引擎</strong>:<code>accessibility.py</code>(E2SFCA)、<code>mclp.py</code>(選點)、<code>densify.py</code>(加密)、<code>sensitivity.py</code>(檢定)、<code>calibrate_detour.py</code>(繞路校準)、<code>validate_taxreg.py</code> / <code>validate_taxreg_village.py</code> / <code>validate_taxreg_purity.py</code>(外部驗證)、<code>whitespace_closure.py</code>(白地成因)、<code>site_risk.py</code>(選點的登記史風險欄)、<code>cannibalization.py</code>(選點的分流風險欄)、<code>store_vintage.py</code>(展店年代結構)、<code>taxreg_editions.py</code>(多期在營檔 → 存量面板與區間設限退場)、<code>exit_hazard.py</code>(離散時間 hazard)、<code>snapshot.py</code>(每週門市快照)、<code>spatial_diagnostics.py</code>(空間自相關與 cluster-robust)、<code>crossk.py</code>(點過程)、<code>capacity_sensitivity.py</code>(容量情境),皆於 <code>src/pipeline/</code>。</p></article>
 </div>
 
 <footer><div class="wrap"><div class="row">
