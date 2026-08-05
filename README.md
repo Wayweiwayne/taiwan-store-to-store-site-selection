@@ -195,6 +195,13 @@ python src/pipeline/spatial_diagnostics.py      # 空間自相關診斷 + cluste
 python src/pipeline/crossk.py                   # cross-K,199 次模擬
 python src/pipeline/capacity_sensitivity.py
 
+# P2 每週門市快照(唯一有時間壓力的一項:今天不存,這週就永遠補不回來)
+python src/pipeline/snapshot.py capture   # 抓一期,失敗或筆數異常會標 suspect 不列入有效觀測
+python src/pipeline/snapshot.py diff      # 比對最近兩期有效快照:進場 / 退場 / 地址異動
+python src/pipeline/snapshot.py status    # 看累積幾期、離存活分析的 8 期還差多少
+#   排程(系統管理員 PowerShell,只需做一次):
+#   schtasks /create /tn "cvs-weekly-snapshot" /tr "<repo>\scripts\weekly_snapshot.bat" /sc weekly /d MON /st 03:00
+
 # 出圖
 python src/viz/corr_network.py   # 其餘 src/viz/*.py 同
 

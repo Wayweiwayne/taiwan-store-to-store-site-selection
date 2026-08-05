@@ -107,6 +107,7 @@ inhomogeneous Poisson / LGCP(強度 ~ 人口密度 + 所得 + 路網密度),再�
 ## 3. 交付定義(Phase 2 結束時應該有的東西)
 
 - [ ] 連續 ≥ 8 週的門市快照序列,含 manifest 與差異報告腳本
+      —— 腳本與每週排程已完成(`src/pipeline/snapshot.py`、`scripts/weekly_snapshot.bat`),序列待時間累積
 - [ ] 村里級 stock / flow / closure 三效標齊備(TGOS 定位完成)
 - [ ] SEM/SAR 重估的係數對照表(與 §1c 的 cluster-robust 併排)
 - [ ] 帶共變數的點過程模型,回答「控制都市條件後蝦皮是否仍貼著競爭開」

@@ -13,6 +13,7 @@ import pandas as pd
 import requests
 
 from config import CRAWL_DELAY, RAW, REQUEST_TIMEOUT, USER_AGENT
+from retry import with_retry
 
 BASE = "https://emap.pcsc.com.tw"
 SDK = f"{BASE}/EMapSDK.aspx"
@@ -76,10 +77,11 @@ def crawl() -> pd.DataFrame:
     print(f"縣市數:{len(cities)}")
     all_rows: list[dict] = []
     for city_name, city_code in cities:
-        towns = get_towns(session, city_code)
+        towns = with_retry(lambda: get_towns(session, city_code), label=city_name)
         time.sleep(CRAWL_DELAY)
         for town in towns:
-            rows = get_stores(session, city_name, town)
+            rows = with_retry(lambda: get_stores(session, city_name, town),
+                              label=f"{city_name}{town}")
             all_rows.extend(rows)
             time.sleep(CRAWL_DELAY)
         print(f"  {city_name}: {len([r for r in all_rows if r['city']==city_name])} 家(累計 {len(all_rows)})")

@@ -15,6 +15,7 @@ import pandas as pd
 import requests
 
 from config import RAW, USER_AGENT, REQUEST_TIMEOUT, CRAWL_DELAY
+from retry import with_retry
 
 RESULT_URL = "https://www.okmart.com.tw/convenient_shopSearch_Result.aspx"
 
@@ -58,11 +59,9 @@ def fetch_city(city: str) -> list[dict]:
 def crawl() -> pd.DataFrame:
     all_rows: dict[str, dict] = {}
     for c in CITIES:
-        try:
-            rows = fetch_city(c)
-        except Exception as e:  # noqa: BLE001
-            print(f"  [{c}] ERROR {e}")
-            continue
+        # 重試後仍失敗就整支中斷,不再跳過該縣市:少掉一個縣市的清單,在每週快照的
+        # 差異比對裡會被讀成那一縣市的店集體退場,比整支失敗難察覺得多。
+        rows = with_retry(lambda: fetch_city(c), label=c)
         for r in rows:
             all_rows[r["store_id"]] = r  # 以店號去重
         print(f"  [{c}] {len(rows)} 家 (累計去重 {len(all_rows)})")

@@ -11,6 +11,7 @@ import pandas as pd
 import requests
 
 from config import CRAWL_DELAY, RAW, REQUEST_TIMEOUT, USER_AGENT
+from retry import with_retry
 
 ENDPOINT = "https://api.map.com.tw/net/familyShop.aspx"
 KEY = "6F30E8BF706D653965BDE302661D1241F8BE9EBC"
@@ -53,7 +54,7 @@ def crawl() -> pd.DataFrame:
     session = requests.Session()
     all_rows: list[dict] = []
     for city in CITIES:
-        rows = get_city_stores(session, city)
+        rows = with_retry(lambda: get_city_stores(session, city), label=city)
         all_rows.extend(rows)
         print(f"  {city}: {len(rows)} 家(累計 {len(all_rows)})")
         time.sleep(CRAWL_DELAY)
