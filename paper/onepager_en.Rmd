@@ -82,9 +82,10 @@ in place and rewriting the infill objective.
 \\ \midrule
 
 \blk{Key Findings} &
-\textbf{1. White space is not one category.} "Stores nearby but too few per resident" (Linkou, Guishan)
-and "almost no store within reach" (Kinmen, Gongliao) share only 24 villages across their top-100
-lists, and the prescriptions are opposite --- densify the first, expand into the second.
+\textbf{1. White space is not one category.} "Stores nearby but too few per resident" and "almost no
+store within reach" share only 20 villages across their top-100 lists --- the first list opens with
+metro-fringe Taipei and Linkou, the second is entirely Kinmen. The prescriptions are opposite:
+densify the first, expand into the second.
 \textbf{2. The two levers have opposite marginal-return profiles (panel A).} Expansion's first 30 sites
 cover 55\% of the 640k uncovered residents; infill's first 10 bring only 3.5\% of target residents to
 the median, and it takes 120 to reach 74.3\%.
