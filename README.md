@@ -5,7 +5,9 @@
 
 ![兩類白地](progress_reports/figures/whitespace_two_lens.png)
 
-**[▸ 濃縮版報告(PDF,7 頁)](paper/summary.pdf)** —— 建議從這裡開始。技術如何對應到具體障礙、未通過的檢定、可執行的結論與其使用邊界。
+**[▸ 一頁式摘要(PDF)](paper/onepager_zh.pdf)** · [English one-pager](paper/onepager_en.pdf) —— 決策問題、資料、方法、結果、決策意涵、驗證、限制與連結,一頁看完。
+
+**[▸ 濃縮版報告(PDF,7 頁)](paper/summary.pdf)** —— 想再深一層從這裡開始。技術如何對應到具體障礙、未通過的檢定、可執行的結論與其使用邊界。
 
 **[▸ 互動地圖(可直接開)](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/)** —— 7,986 村里面量圖可切換四個主題、疊上 17,570 個門市點位與選點結果,滑過任一村里即顯示白地分數與全國排名。
 
@@ -189,7 +191,8 @@ python src/pipeline/snapshot.py status    # 看離存活分析所需的 8 期還
 python src/viz/corr_network.py        # 其餘 src/viz/*.py 同
 python src/viz/build_web.py           # → web/index.html(TopoJSON 內嵌單檔,約一分鐘)
 python src/viz/build_report_html.py   # → web/report.html、web/validation.html
-cd paper && Rscript render.R          # → paper/summary.pdf、paper/main.pdf
+python src/viz/onepager_figure.py     # → 一頁式摘要專用圖(中英兩版)
+cd paper && Rscript render.R          # → main / summary / onepager_zh / onepager_en 四份 PDF
 ```
 
 </details>

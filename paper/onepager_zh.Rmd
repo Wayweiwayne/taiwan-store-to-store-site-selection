@@ -1,0 +1,117 @@
+---
+title: ""
+documentclass: article
+classoption: 10pt
+geometry: "a4paper,top=1.1cm,bottom=0.9cm,left=1.4cm,right=1.4cm"
+mainfont: "Times New Roman"
+monofont: "Consolas"
+CJKmainfont: "PMingLiU"
+CJKoptions:
+  - BoldFont=Microsoft JhengHei Bold
+output:
+  pdf_document:
+    latex_engine: xelatex
+    number_sections: false
+    toc: false
+    keep_tex: false
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{tabularx}
+  - \usepackage[table]{xcolor}
+  - \usepackage{graphicx}
+  - \setCJKsansfont{Microsoft JhengHei}
+  - \setlength{\parindent}{0pt}
+  - \pagestyle{empty}
+  - \arrayrulecolor{black!22}
+  - \definecolor{acc}{HTML}{2F7480}
+  - "\\newcommand{\\blk}[2]{\\textbf{\\sffamily #1}\\newline{\\scriptsize\\sffamily\\color{black!42} #2}}"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+```
+
+\begin{center}
+{\sffamily\LARGE\bfseries 店到店服務的空間白地辨識與選址}\\[3pt]
+{\sffamily\small\color{black!55}
+臺灣 7{,}986 個村里 $\times$ 公開資料 $\times$ 14 項可證偽檢定 —— 一頁式摘要}\\[4pt]
+{\sffamily\footnotesize\color{black!45}
+謝瑋祥\quad$\cdot$\quad 2026 年 8 月\quad$\cdot$\quad 完整論文 33 頁、濃縮版 7 頁}
+\end{center}
+
+\vspace{2pt}
+
+\begin{center}
+\includegraphics[width=\textwidth]{../progress_reports/figures/onepager_zh.png}
+\end{center}
+
+\vspace{2pt}
+
+\fontsize{9.3}{12.6}\selectfont
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.85cm}@{\hspace{0.4cm}}X@{}}
+\toprule
+
+\blk{決策問題}{Decision Question} &
+蝦皮店到店 3{,}493 家據點與四大超商 14{,}077 家共構臺灣電商最後一哩。\textbf{下一批據點該開在哪裡、開幾家?}
+更根本的問題是:在沒有包裹量、沒有門市營收、沒有一份標明「這裡開了之後成敗如何」的歷史檔案的條件下,
+選址結論憑什麼被相信?本專案因此分兩段——先用標準方法產生結論,\textbf{再另外去找可以推翻自己的資料}。
+\\ \midrule
+
+\blk{資料}{Data} &
+全部為公開來源。分析單元為\textbf{內政部國土測繪中心的 7{,}986 個村里界}(115 年);
+戶政司村里別年齡結構與戶數(115 年 6 月);財政部村里別所得中位數(111 年度);
+蝦皮與統一、全家、萊爾富、OK 的\textbf{官方門市端點}(2026 年 7 月下旬擷取,共 17{,}570 家);
+財政部\textbf{營業登記三張快照}(在營 24{,}488、已歇業 22{,}747、停業 499),
+另以 Internet Archive 封存的四期歷史檔還原退場時點。
+4.7 萬筆稅籍地址經內政部 TGOS 批次定位,在營 99.4\%、歇業 98.6\%。
+\\ \midrule
+
+\blk{核心方法}{Approach} &
+\textbf{(1) E2SFCA} 兩階段流動搜尋(高斯衰減 $\beta=6$ 分、截斷 15 分),把「附近沒店」與「人均分不到」拆成兩型白地;
+旅行時間以 OSMnx 實建三型樣本區路網、900 對 OD 迴歸校準繞路係數($\kappa_{\text{步行}}=1.26$、$\kappa_{\text{開車}}=1.31$)。
+\textbf{(2) MCLP} 最大覆蓋選址,貪婪解與 CBC 精確 MILP 並解。
+\textbf{(3) 負二項 GLM}(對數人口 offset)以稅籍三檔作外部效標,在鄉鎮($N=368$)與村里($N=7{,}708$)兩尺度並估。
+\textbf{(4) Huff 模型}把量損分派回既有門市,就地折減缺口項、重寫加密的目標函數。
+\\ \midrule
+
+\blk{主要結果}{Key Findings} &
+\textbf{1. 白地不是同質類別。}「附近有店但人均分不到」(林口、龜山)與「附近幾乎沒店」(金門、貢寮)兩份前 100 名清單僅 24 個重疊,
+處方相反:前者加密、後者拓點,混為一談會給出方向錯誤的建議。
+\textbf{2. 兩線的邊際報酬型態相反(圖 A)。}拓點前 30 點覆蓋 55\% 未涵蓋人口(35.4 萬人);
+加密前 10 點只讓 3.5\% 的目標人口達標,要 120 點才到 74.3\%——沒有值得優先搶的單點。
+\textbf{3. 需求模型解釋不了連鎖。}控制期初供給後,近年新設與需求的關聯僅 $\beta=+0.036$,
+而同式中期初供給密度是它的 \textbf{7.7 倍};拆開來看,獨立商號 $\rho=+0.456$,連鎖 $\rho=+0.083$($p=0.47$)。
+\\ \midrule
+
+\blk{決策意涵}{Decision Implication} &
+\textbf{拓點線(證據最強)}:金門、貢寮、小琉球、魚池、東石、北門等前 30 點,覆蓋 35.4 萬未涵蓋人口,
+淨新增比例 78.1\%;$p=30$ 時貪婪解 $=$ 精確整數規劃解。
+\textbf{加密線(證據中等)}:后里、龍潭、北投、龜山、馬公、林口約前 50 點,但\textbf{必須採淨新增校正後的順序}。
+\textbf{使用邊界必須一併交付}:清單是\textbf{候選集篩選器},把 7{,}986 個村里縮到數十個值得實地評估的位置,
+再由租金、物件供給、加盟意願等模型外因素決定;\textbf{不能}反過來論證「業者尚未進場代表這裡有機會」。
+\\ \midrule
+
+\blk{驗證}{Validation} &
+共 14 項。\textbf{外部效標}:稅籍存量 $\rho=+0.40$、歷來歇業 $\rho=+0.46$,鄉鎮與村里兩尺度皆通過($p<10^{-30}$)。
+\textbf{Placebo}:以 72{,}188 個店期建離散時間 hazard,需求分數對退場的 $\text{OR}=0.975$、$p=0.30$(同式對數店齡 $p=2.0\times10^{-9}$,非檢力問題)——
+推翻了「需求低則易關店」這個很容易被順手接受的讀法。
+\textbf{Out-of-sample}:空間分塊 10-fold 與留一縣市的 OOS $R^2$($0.177$/$0.182$)與隨機 10-fold($0.177$)幾無差距,不是靠空間鄰近洩漏。
+\textbf{穩健性}:cluster-robust SE 膨脹 $2.2\times$ 後結論不變;SAR/SEM(GMM)重估三效標皆正且顯著。
+\textbf{敏感度}:$\beta\in\{4,6,8\}$、截斷 $\{12,15,20\}$ 分、繞路 $\{1.20,1.31,1.45\}$ 下白地排序 $\rho\ge0.90$;
+MCLP 對服務半徑敏感,但縣市層級 Jaccard 仍 $\ge0.80$。
+\textbf{蠶食(圖 B)}:推翻了本文自己的加密清單,並據此重寫目標函數。
+\\ \midrule
+
+\blk{最重要的限制}{Limitations} &
+\textbf{模型是規範性的(依需求該往哪開),不是描述性的(業者實際往哪開)。}
+流量效標只有弱訊號、且連鎖部分完全無關,因此「用需求模型預測四大超商會開在哪」這條路線\textbf{在此已被證偽};
+「高優先機會區」在取得租金與包裹量資料之前,不能升格為投資報酬率的判斷。
+次要限制:所得為 111 年度而人口為 115 年 6 月,存在時點落差;旅行時間為繞路係數近似而非實際 routing。
+\\ \midrule
+
+\blk{連結}{Links} &
+程式與資料管線:\href{https://github.com/Wayweiwayne/taiwan-store-to-store-site-selection}{\color{acc}github.com/Wayweiwayne/taiwan-store-to-store-site-selection}\newline
+互動地圖(可直接開):\href{https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/}{\color{acc}wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/}\newline
+完整論文 \texttt{paper/main.pdf}(33 頁,含全部推導與 14 項檢定細節)\quad$\cdot$\quad 濃縮版 \texttt{paper/summary.pdf}(7 頁)
+\\ \bottomrule
+\end{tabularx}

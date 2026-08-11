@@ -1,0 +1,140 @@
+---
+title: ""
+documentclass: article
+classoption: 10pt
+geometry: "a4paper,top=1.1cm,bottom=0.9cm,left=1.4cm,right=1.4cm"
+mainfont: "Times New Roman"
+sansfont: "Segoe UI"
+monofont: "Consolas"
+output:
+  pdf_document:
+    latex_engine: xelatex
+    number_sections: false
+    toc: false
+    keep_tex: false
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{tabularx}
+  - \usepackage[table]{xcolor}
+  - \usepackage{graphicx}
+  - \setlength{\parindent}{0pt}
+  - \pagestyle{empty}
+  - \arrayrulecolor{black!22}
+  - \definecolor{acc}{HTML}{2F7480}
+  - "\\newcommand{\\blk}[1]{\\textbf{\\sffamily #1}}"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+```
+
+\begin{center}
+{\sffamily\LARGE\bfseries Where to Open the Next Parcel Pickup Point}\\[3pt]
+{\sffamily\small\color{black!55}
+Site selection for Taiwan's store-to-store network --- 7,986 villages, open data only,
+14 falsifiable tests. One-page summary.}\\[4pt]
+{\sffamily\footnotesize\color{black!45}
+Wei-hsiang Hsieh\quad$\cdot$\quad August 2026\quad$\cdot$\quad Full paper 33 pp., condensed version 7 pp.}
+\end{center}
+
+\vspace{2pt}
+
+\begin{center}
+\includegraphics[width=\textwidth]{../progress_reports/figures/onepager_en.png}
+\end{center}
+
+\vspace{2pt}
+
+\fontsize{8.5}{10.8}\selectfont
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.85cm}@{\hspace{0.35cm}}X@{}}
+\toprule
+
+\blk{Decision Question} &
+Shopee's 3,493 store-to-store points and the 14,077 stores of Taiwan's four convenience-store chains
+form the last mile of e-commerce. \textbf{Where should the next points open, and how many?}
+The harder question sits underneath: with no parcel volumes, no store-level revenue and no record of
+which past openings succeeded, \textbf{why should any site-selection answer be believed?}
+Hence two stages --- produce the recommendation with standard methods, then
+\textbf{go looking for data capable of refuting it}.
+\\ \midrule
+
+\blk{Data} &
+All public sources. Unit of analysis: the \textbf{7,986 village boundaries} from the Ministry of the
+Interior, with age structure and household counts (June 2026) and village-level median income (2022);
+\textbf{official store endpoints} for Shopee and 7-Eleven / FamilyMart / Hi-Life / OK
+(scraped late July 2026, 17,570 stores);
+\textbf{three business-registry snapshots} (24,488 active, 22,747 closed, 499 suspended)
+plus four archived editions from the Internet Archive to recover exit timing.
+All 47,235 registry addresses were batch-geocoded via the government TGOS service
+(99.4\% of active, 98.6\% of closed).
+\\ \midrule
+
+\blk{Approach} &
+\textbf{(1) E2SFCA} two-step floating catchment (Gaussian decay, $\beta=6$ min, 15-min cutoff) splits
+"no store nearby" from "too few per resident" into two kinds of white space; travel time uses detour
+factors calibrated on 900 OD pairs over real OSMnx networks ($\kappa_{\text{walk}}=1.26$,
+$\kappa_{\text{drive}}=1.31$).
+\textbf{(2) MCLP} maximum covering location, solved greedily and as an exact CBC MILP.
+\textbf{(3) Negative binomial GLM} (log-population offset) using the tax registry as an external
+criterion, estimated at township ($N=368$) and village ($N=7{,}708$) scale.
+\textbf{(4) A Huff model} reassigns diverted demand back to existing stores, discounting the gap term
+in place and rewriting the infill objective.
+\\ \midrule
+
+\blk{Key Findings} &
+\textbf{1. White space is not one category.} "Stores nearby but too few per resident" (Linkou, Guishan)
+and "almost no store within reach" (Kinmen, Gongliao) share only 24 villages across their top-100
+lists, and the prescriptions are opposite --- densify the first, expand into the second.
+\textbf{2. The two levers have opposite marginal-return profiles (panel A).} Expansion's first 30 sites
+cover 55\% of the 640k uncovered residents; infill's first 10 bring only 3.5\% of target residents to
+the median, and it takes 120 to reach 74.3\%.
+\textbf{3. The demand model does not explain chain behaviour.} Controlling for initial supply, recent
+openings track demand at only $\beta=+0.036$, while initial supply density in the same equation is
+\textbf{7.7$\times$ larger}; independents give $\rho=+0.456$, chains $\rho=+0.083$ ($p=0.47$).
+\\ \midrule
+
+\blk{Decision Implication} &
+\textbf{Expansion (strongest evidence):} the top 30 sites --- Kinmen, Gongliao, Xiaoliuqiu, Yuchi,
+Dongshi, Beimen --- reach 354k uncovered residents at 78.1\% net-new, and at $p=30$ the greedy
+solution equals the exact MILP optimum.
+\textbf{Infill (moderate evidence):} roughly the top 50 --- Houli, Longtan, Beitou, Guishan, Magong,
+Linkou --- but \textbf{only in the net-new-corrected order}.
+\textbf{The usage boundary ships with the list:} it is a \textbf{candidate-set filter} narrowing 7,986
+villages to a few dozen worth visiting, after which rent, available premises and franchisee appetite
+decide. It \textbf{cannot} be run backwards to argue that an unserved area is an opportunity.
+\\ \midrule
+
+\blk{Validation} &
+14 tests. \textbf{External criteria:} registry stock $\rho=+0.40$ and cumulative closures
+$\rho=+0.46$ hold at both township and village scale ($p<10^{-30}$).
+\textbf{Placebo:} a discrete-time hazard model on 72,188 store-periods puts the odds ratio of demand
+on exit at $0.975$, $p=0.30$, while log store age in the same model gives $p=2.0\times10^{-9}$ ---
+refuting the tempting reading that low-demand sites close more often, and not for lack of power.
+\textbf{Out-of-sample:} spatially blocked 10-fold and leave-one-county-out OOS $R^2$
+($0.177$ / $0.182$) are indistinguishable from random 10-fold ($0.177$), so the fit is not leakage
+across neighbours.
+\textbf{Robustness:} cluster-robust SEs inflate $2.2\times$ without changing a verdict; SAR/SEM (GMM)
+leaves all three criteria positive and significant.
+\textbf{Sensitivity:} over $\beta\in\{4,6,8\}$, cutoffs $\{12,15,20\}$ min and detour factors
+$\{1.20,1.31,1.45\}$, white-space rankings hold at $\rho\ge0.90$; MCLP is sensitive to the service
+radius at village level, but county-level Jaccard stays $\ge0.80$.
+\textbf{Cannibalization (panel B):} overturned this project's own infill list and forced the objective
+to be rewritten.
+\\ \midrule
+
+\blk{Limitations} &
+\textbf{The model is normative (where demand says one should open), not descriptive (where operators
+actually open).} The flow criterion carries only a weak signal and none at all for chains, so
+\textbf{any route that predicts chain openings from a demand model is refuted here}; "high-priority
+opportunity areas" cannot be upgraded into a return-on-investment claim until rent and parcel-volume
+data exist. Secondary: income is 2022 against population in June 2026, and travel time is a
+detour-factor approximation rather than true routing.
+\\ \midrule
+
+\blk{Links} &
+Code and data pipeline: \href{https://github.com/Wayweiwayne/taiwan-store-to-store-site-selection}{\color{acc}github.com/Wayweiwayne/taiwan-store-to-store-site-selection}\newline
+Interactive map (opens directly): \href{https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/}{\color{acc}wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/}\newline
+Full paper \texttt{paper/main.pdf} (33 pp., all derivations and the 14 tests)\quad$\cdot$\quad
+Condensed \texttt{paper/summary.pdf} (7 pp.)
+\\ \bottomrule
+\end{tabularx}
