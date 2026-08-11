@@ -7,9 +7,9 @@
 
 **[▸ 濃縮版報告(PDF,7 頁)](paper/summary.pdf)** —— 建議從這裡開始。技術如何對應到具體障礙、未通過的檢定、可執行的結論與其使用邊界。
 
-**[▸ 互動版報告(單檔 HTML)](web/index.html)** —— 7,986 村里面量圖可切換四個主題、疊上 17,570 個門市點位與選點結果,滑過任一村里即顯示白地分數與全國排名。
+**[▸ 互動地圖(可直接開)](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/)** —— 7,986 村里面量圖可切換四個主題、疊上 17,570 個門市點位與選點結果,滑過任一村里即顯示白地分數與全國排名。
 
-**[▸ 專案導讀](progress_reports/CASE_STUDY.md)** · [成果總報告](web/report.html) · [驗證專章](web/validation.html) —— 完整論文(31 頁)以 `paper/main.Rmd` 編譯,`cd paper && Rscript render.R`。
+**[▸ 專案導讀](progress_reports/CASE_STUDY.md)** · [成果總報告](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/report.html) · [驗證專章](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/validation.html) —— 完整論文(33 頁)以 `paper/main.Rmd` 編譯,`cd paper && Rscript render.R`。
 
 ---
 
@@ -116,7 +116,7 @@
 ## 專案結構
 
 ```
-paper/                 summary.Rmd(濃縮版 7 頁)+ main.Rmd(完整論文 31 頁)+ render.R
+paper/                 summary.Rmd(濃縮版 7 頁)+ main.Rmd(完整論文 33 頁)+ render.R
 src/pipeline/          資料抓取、geocode、E2SFCA、MCLP、加密、敏感度、外部驗證、空間計量
 src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)+ 互動報告產生器
 web/                   index.html(互動地圖)、story.html、report.html、validation.html

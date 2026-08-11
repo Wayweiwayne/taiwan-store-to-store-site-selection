@@ -263,4 +263,4 @@ kable(act, booktabs = TRUE, escape = FALSE, align = "lllll",
 \noindent\rule{\textwidth}{0.4pt}
 
 \small
-\noindent 本文為濃縮版。完整的方法推導、十四項檢定的全部細節、參數敏感度與參考文獻見 \code{paper/main.pdf}(31 頁)。
+\noindent 本文為濃縮版。完整的方法推導、十四項檢定的全部細節、參數敏感度與參考文獻見 \code{paper/main.pdf}(33 頁)。
