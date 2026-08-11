@@ -203,8 +203,9 @@ def main():
     print(f"前 50 點缺口消除 {a[2][50]:.1%} → {b[2][50]:.1%}"
           f"(讓掉 {a[2][50] - b[2][50]:.1%} 個百分點換上面那個倍數)")
 
-    for label, fname in [("淨新增校正", "densify_sites.csv"),
-                         ("缺口(原版)", "densify_sites_deficit.csv")]:
+    for label, fname, cname in [
+            ("淨新增校正", "densify_sites.csv", "densify_curve.csv"),
+            ("缺口(原版)", "densify_sites_deficit.csv", "densify_curve_deficit.csv")]:
         chosen, curve, closed, reach, nn = runs[label]
         sel = cand_full.iloc[chosen].copy()
         sel.insert(0, "order", np.arange(1, len(sel) + 1))
@@ -212,17 +213,17 @@ def main():
         sel[["order", "VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME", "lon", "lat",
              "population", "A_shopee_drive", "net_new_pop_step"]] \
             .to_csv(PROCESSED / fname, index=False, encoding="utf-8-sig")
+        pd.DataFrame({"n_new": np.arange(len(curve)), "deficit": curve,
+                      "closed_frac": closed, "reach_pop_frac": reach,
+                      "net_new_cum": np.r_[0, np.cumsum(nn)]}) \
+            .to_csv(PROCESSED / cname, index=False, encoding="utf-8-sig")
         if label == "淨新增校正":
             print("\n補點鄉鎮分布 Top10(淨新增校正):")
             print(sel.groupby(["COUNTYNAME", "TOWNNAME"]).size()
                   .sort_values(ascending=False).head(10).to_string())
-            pd.DataFrame({"n_new": np.arange(len(curve)), "deficit": curve,
-                          "closed_frac": closed, "reach_pop_frac": reach,
-                          "net_new_cum": np.r_[0, np.cumsum(nn)]}) \
-                .to_csv(PROCESSED / "densify_curve.csv", index=False,
-                        encoding="utf-8-sig")
     print(f"\n[written] {PROCESSED/'densify_sites.csv'} / "
-          f"{PROCESSED/'densify_sites_deficit.csv'} / {PROCESSED/'densify_curve.csv'}")
+          f"{PROCESSED/'densify_sites_deficit.csv'} / "
+          f"{PROCESSED/'densify_curve.csv'} / {PROCESSED/'densify_curve_deficit.csv'}")
 
 
 if __name__ == "__main__":

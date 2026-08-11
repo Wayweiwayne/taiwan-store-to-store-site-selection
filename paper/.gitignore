@@ -1,0 +1,10 @@
+*.aux
+*.out
+*.toc
+*.fls
+*.log
+*.fdb_latexmk
+*.synctex.gz
+main.knit.md
+main.utf8.md
+main_files/
