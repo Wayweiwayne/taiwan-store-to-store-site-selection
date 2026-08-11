@@ -51,12 +51,16 @@ def forest(ax, town: pd.DataFrame, vil: pd.DataFrame):
     t_lab, v_lab = f"鄉鎮({len(town):,})", f"村里({len(vil):,})"
     groups = [                                        # 由上往下排
         ("stock  業者「現在」開在哪", TEAL, [
-            ("β_demand", t_lab, TEAL, coef(town, "n_stock", False, 1))]),
+            ("β_demand", t_lab, TEAL, coef(town, "n_stock", False, 1)),
+            ("β_demand", v_lab, TEAL, coef(vil, "n_stock", False, 1))]),
         ("flow  業者「近年新」開在哪(民國 110–115)", "#a08020", [
             ("β_demand  M1", t_lab, SAND, coef(town, "n_flow", False, 1)),
+            ("β_demand  M1", v_lab, SAND, coef(vil, "n_flow", False, 1)),
             ("β_demand  M2 控制期初供給", t_lab, SAND,
              coef(town, "n_flow", True, 1)),
-            ("β_期初供給密度  M2", t_lab, CORAL, coef(town, "n_flow", True, 2))]),
+            ("β_demand  M2 控制期初供給", v_lab, SAND,
+             coef(vil, "n_flow", True, 1)),
+            ("β_期初供給密度  M2", v_lab, CORAL, coef(vil, "n_flow", True, 2))]),
         ("closure  業者「歷來試過」哪裡", CORAL, [
             ("β_demand", t_lab, CORAL, coef(town, "n_closed", False, 1)),
             ("β_demand", v_lab, CORAL, coef(vil, "n_closed", False, 1)),
@@ -90,7 +94,8 @@ def forest(ax, town: pd.DataFrame, vil: pd.DataFrame):
     ax.set_xlim(-0.10, 0.50)
     ax.set_yticks([])
     ax.set_xlabel("負二項 GLM 係數(log 人口為 offset)± 95% CI", fontsize=10)
-    ax.set_title("同一個 demand_score,三種問法", fontsize=13.5, pad=26, loc="left")
+    ax.set_title("同一個 demand_score,三種問法 × 兩種尺度", fontsize=13.5,
+                 pad=26, loc="left")
     ax.text(0.0, 1.012, "實心 = 95% CI 不跨 0;空心 = 無法拒絕虛無",
             transform=ax.transAxes, fontsize=9.2, color="#7b7b7b", va="bottom")
     ax.grid(axis="x", color="#f0f0f0", lw=0.8, zorder=0)
@@ -156,15 +161,16 @@ def main():
     churn(axes[1], town)
 
     lk = town[(town.COUNTYNAME == "新北市") & (town.TOWNNAME == "林口區")].iloc[0]
-    fig.suptitle("三種效標:需求解釋「開在哪」與「試過哪」,但幾乎不解釋「近年新開在哪」",
+    fig.suptitle("三種效標 × 兩種尺度:流量效標的判定隨分析單元翻轉,但實質解讀不變",
                  fontsize=16.0, fontweight="bold", y=0.975, x=0.5)
     fig.text(0.5, 0.926,
-             "368 鄉鎮 / 7,708 村里 · 在營稅籍超商 24,487 家 · "
-             "歷來已歇業 22,719 家(村里級 22,437 家經 TGOS 定位)",
+             "368 鄉鎮 / 7,708 村里 · 在營稅籍超商 24,488 家(24,330 家經 TGOS 定位)· "
+             "歷來已歇業 22,747 家(22,437 家經 TGOS 定位)",
              ha="center", fontsize=10, color="#666")
     fig.text(0.5, 0.045,
-             "stock 與 closure 都穩健為正,且 closure 推到村里尺度後仍在(cluster-robust 後 β = +0.239、z = 7.56);"
-             "flow 的 β_demand 一旦控制期初供給密度就掉到 95% CI 跨 0。\n"
+             "stock 與 closure 在兩個尺度都穩健為正。flow 的 β_demand 在鄉鎮尺度控制期初供給後 95% CI 跨 0(β = +0.084、p = 0.177),"
+             "同一設定推到村里尺度(368 → 7,708 個單元)後不再跨 0(β = +0.036、p = 0.046);判定的翻轉來自檢定力而非尺度效應。\n"
+             "但實質解讀不變:同一式中期初供給密度的係數為 +0.276,是需求係數的 7.7 倍,僅取期初已有店的 4,955 村里亦然(+0.043 對 +0.423)。\n"
              "右圖是反直覺但可複製的一格:歇業率隨需求單調上升(0.361 → 0.494)。這說明 demand_score 抓到的是「零售活動強度」,"
              "不是「存活機率」—— 它能告訴你哪裡值得試,不能告訴你試了會不會活。\n"
              f"註:林口區是少數兩者背離的鄉鎮 —— 需求全國第 2,歇業率 {lk.closure_rate:.3f}(全國第 27 百分位),"

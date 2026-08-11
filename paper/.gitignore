@@ -5,8 +5,10 @@
 *.log
 *.fdb_latexmk
 *.synctex.gz
-main.knit.md
-main.utf8.md
+*.tex
+*.knit.md
+*.utf8.md
 main_files/
+summary_files/
 *.pdf
 !summary.pdf

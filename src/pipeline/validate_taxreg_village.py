@@ -168,7 +168,7 @@ def main() -> None:
         y = v[col].to_numpy(dtype=float)
         rows.append(report(label, y, z, logpop, y / pop * 1e4, sat=s, unit="村里"))
 
-    # M2 的 β_demand 轉負是本階段最容易被過度解讀的一格。負號是否只是被
+    # M2 的 β_demand 只勉強過 5%,是最容易被過度解讀的一格。它是否只由
     # 「期初無店」的村里撐起來?限縮到期初已有店者重跑一次,把答案寫進 stats。
     m = (v["n_pre"] > 0).to_numpy()
     y_f = v["n_flow"].to_numpy(dtype=float)
@@ -180,6 +180,7 @@ def main() -> None:
                  "m2r_p_demand": float(m2r.pvalues[1]),
                  "m2r_beta_saturation": float(m2r.params[2]),
                  "m2r_p_saturation": float(m2r.pvalues[2])}
+    rows.append(closure_criterion(v))   # 退場效標另有 cluster-robust 報告,單獨跑
 
     v["stock_per_10k"] = v["n_stock"] / pop * 1e4
     v["flow_per_10k"] = v["n_flow"] / pop * 1e4
