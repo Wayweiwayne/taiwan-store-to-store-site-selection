@@ -8,3 +8,5 @@
 main.knit.md
 main.utf8.md
 main_files/
+*.pdf
+!summary.pdf
