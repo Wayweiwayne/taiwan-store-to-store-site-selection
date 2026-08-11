@@ -119,68 +119,68 @@
 
 ```
 paper/                 onepager_zh/en.Rmd(一頁式)+ summary.Rmd(7 頁)+ main.Rmd(33 頁)+ render.R
-src/pipeline/          資料抓取、geocode、E2SFCA、MCLP、加密、敏感度、外部驗證、空間計量
+src/collect/           五家通路的爬蟲與重試層 —— 一次性,產出已封存進 data/
+src/pipeline/          E2SFCA、MCLP、加密、蠶食、外部效標、hazard、空間計量、敏感度
 src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)+ 互動報告產生器
 web/                   index.html(互動地圖)、story.html、report.html、validation.html
 progress_reports/      CASE_STUDY.md(導讀)、REPORT.md(總報告)、P1_VALIDATION.md、figures/
 docs/                  DATA_SOURCES.md(資料溯源)
-data/                  raw / interim / processed(未版控,見下)
+data/                  隨 repo 發布的種子資料(見下),其餘中間產物不進版控
 ```
 
-<details>
-<summary><b>如何從零重跑(展開)</b></summary>
+## 重跑
 
-`data/` 未納入版控(原始檔含大型政府開放資料)。Windows 下請設 `PYTHONUTF8=1`。
+`data/` 裡**分析真正需要的起點已隨 repo 發布**(31 個檔,壓縮後約 26 MB),所以 clone 下來就能一路跑到出圖,不必重爬、也不必重做地理定位。收在版控裡的是這些:
+
+| 種子資料 | 為什麼補不回來 |
+|---|---|
+| `processed/village_master.parquet` | 7,986 村里界 + 人口/所得/戶數。存 GeoParquet 而非 GPKG:39 → 18 MB,幾何逐點無損 |
+| `processed/{shopee,cvs_all,cvs_711_family,hilife,okmart}_stores.csv` | 門市點位。爬蟲重跑只會拿到**不同時點**的結果,本報告的數字就對不上了 |
+| `interim/cvs_taxreg_*.csv`、`interim/taxreg_edition_*.csv` | 從 700 MB 全國稅籍檔與 Internet Archive 四期封存檔篩出的超商子集 |
+| `interim/*_tgos_idmap.csv`、`raw/*_tgos/` | **TGOS 批次定位結果**。這批最貴:網頁上傳 + email 回信的人工流程,每日上限 1 萬筆,4.7 萬筆地址分十幾天才送得完 |
+
+沒收進來的是原始下載檔(全國稅籍 700 MB、國土測繪村里界 38 MB)與所有可由上表重算的中間產物。逐檔來源、授權與抓取日期見 [`docs/DATA_SOURCES.md`](docs/DATA_SOURCES.md)。
+
+<details>
+<summary><b>從封存資料重跑分析(展開)</b></summary>
+
+Windows 下請設 `PYTHONUTF8=1`。全部跑完約需 1–2 小時,大宗是 cross-K 的 199 次模擬與敏感度的參數掃描。
 
 ```bash
 python -m venv .venv && .venv/Scripts/pip install -r requirements.txt
 
-# W1 抓資料 → 建村里主表
-python src/pipeline/cvs_seven.py
-python src/pipeline/cvs_family.py
-python src/pipeline/shopee.py
-python src/pipeline/okmart.py
-python src/pipeline/cvs_hilife.py
-python src/pipeline/build_master.py
-
-# OK mart / 萊爾富 geocode(TGOS 為網頁上傳、email 回信下載,需人工兩步)
-python src/pipeline/geocode_ok.py --prepare   # 產生上傳檔
-#   → 人工上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 data/raw/Address_Finish.csv
-python src/pipeline/geocode_ok.py --round2    # 正規化失敗地址,產生第二輪上傳檔
-python src/pipeline/geocode_ok.py             # 合併兩輪 → okmart_stores.csv
-python src/pipeline/cvs_hilife.py --tgos      # 同上流程
-python src/pipeline/cvs_hilife.py --merge     # → hilife_stores.csv
-python src/pipeline/build_layers.py           # 併成 cvs_all / shopee_stores 契約檔
-
-# W2 需求 + 可及性
+# 需求 + 可及性
 python src/pipeline/demand_score.py
-python src/pipeline/calibrate_detour.py
 python src/pipeline/accessibility.py
 
-# W3 選點 + 敏感度
+# 選點
 python src/pipeline/mclp.py
 python src/pipeline/densify.py
-python src/pipeline/sensitivity.py
+python src/pipeline/cannibalization.py          # 選點清單的蠶食分流檢查
 
-# P1 驗證與穩健性
-python src/pipeline/validate_taxreg.py          # 外部效標(首次會從 359MB 原始檔篩超商)
+# 外部效標與退場分析
+python src/pipeline/validate_taxreg.py          # 鄉鎮級三效標
 python src/pipeline/validate_taxreg_purity.py   # 效標純度:連鎖 / 獨立分開重跑
-python src/pipeline/validate_taxreg.py --tgos   # 產生 TGOS 上傳檔
-python src/pipeline/validate_taxreg_village.py  # 村里級重跑(需先回收座標)
+python src/pipeline/validate_taxreg_village.py  # 村里級重跑
 python src/pipeline/store_vintage.py            # 展店年代結構
 python src/pipeline/taxreg_editions.py          # Internet Archive 多期存量面板
-python src/pipeline/exit_hazard.py              # 離散時間退場 hazard
+python src/pipeline/exit_hazard.py              # 離散時間退場 hazard,72,188 個店期
+
+# 白地成因與風險欄(whitespace_closure 需要前面的 mclp_sites、densify_sites
+# 與 taxreg_village_validation 都已存在,順序不能顛倒)
 python src/pipeline/whitespace_closure.py       # 白地成因四分類
 python src/pipeline/exit_relocation.py          # 「試過但退出」是不是搬遷
 python src/pipeline/site_risk.py                # 選點清單的登記史風險欄
-python src/pipeline/cannibalization.py          # 選點清單的分流檢查
+
+# 穩健性與進階檢定
+python src/pipeline/sensitivity.py              # β / 截斷 / 繞路係數擾動
+python src/pipeline/capacity_sensitivity.py     # 容量加權情境
 python src/pipeline/spatial_diagnostics.py      # 空間自相關 + cluster-robust 重估
 python src/pipeline/spatial_models.py           # SAR/SEM + 空間分塊 CV
 python src/pipeline/crossk.py                   # cross-K,199 次模擬
 python src/pipeline/crossk_adjusted.py          # 共變數調整 + 縣市 FE + 7-11 校準
-python src/pipeline/capacity_sensitivity.py
 
-# P2 每週門市快照(唯一有時間壓力的一項:今天不存,這週就永遠補不回來)
+# 每週門市快照(唯一有時間壓力的一項:今天不存,這週就永遠補不回來)
 python src/pipeline/snapshot.py capture   # 抓一期,筆數異常會標 suspect 不列入有效觀測
 python src/pipeline/snapshot.py diff      # 比對最近兩期:進場 / 退場 / 地址異動
 python src/pipeline/snapshot.py status    # 看離存活分析所需的 8 期還差多少
@@ -193,6 +193,38 @@ python src/viz/build_web.py           # → web/index.html(TopoJSON 內嵌單檔
 python src/viz/build_report_html.py   # → web/report.html、web/validation.html
 python src/viz/onepager_figure.py     # → 一頁式摘要專用圖(中英兩版)
 cd paper && Rscript render.R          # → main / summary / onepager_zh / onepager_en 四份 PDF
+```
+
+</details>
+
+<details>
+<summary><b>從零重爬(展開,一般不需要)</b></summary>
+
+只有在想抓一份**新時點**的資料時才需要跑這段;跑完得到的門市清單與本報告不同,下游數字自然也會跟著變。
+
+```bash
+# 五家通路的門市清單 → data/raw/
+python src/collect/cvs_seven.py       # 官方 emap API,座標是經緯度 ×1e6
+python src/collect/cvs_family.py      # api.map.com.tw,回傳 JSONP 要自己剝殼
+python src/collect/cvs_hilife.py      # Angular SPA,先取 X-XSRF-TOKEN 再回填 header
+python src/collect/okmart.py          # 官網只有地址,沒有座標
+python src/collect/shopee.py          # 單次只回半徑內最近 100 筆 → 需 quadtree 細分掃全台
+
+# 政府開放資料 → 村里主表
+python src/pipeline/build_master.py   # 人口、所得、村里界 → village_master.parquet
+
+# 地址 → 座標:TGOS 為網頁上傳、email 回信下載,需人工兩步,且每日上限 1 萬筆
+python src/pipeline/geocode_ok.py --prepare   # 產生上傳檔
+#   → 人工上傳 https://www.tgos.tw/TGOS/Addr/addrCompare,結果存 data/raw/Address_Finish.csv
+python src/pipeline/geocode_ok.py --round2    # 正規化失敗地址,產生第二輪上傳檔
+python src/pipeline/geocode_ok.py             # 合併兩輪 → okmart_stores.csv
+python src/collect/cvs_hilife.py --tgos       # 同上流程
+python src/collect/cvs_hilife.py --merge      # → hilife_stores.csv
+python src/pipeline/validate_taxreg.py --tgos # 4.7 萬筆稅籍地址,分十幾天送完
+python src/pipeline/build_layers.py           # 併成 cvs_all / shopee_stores 契約檔
+
+# 繞路係數校準(需 OSMnx 實建三型樣本區路網,約十分鐘)
+python src/pipeline/calibrate_detour.py
 ```
 
 </details>

@@ -191,7 +191,7 @@
 
 | 項目 | 值 |
 |---|---|
-| 輸出 | `data/processed/village_master.gpkg`(layer: village_master)+ `village_master.csv` |
+| 輸出 | `data/processed/village_master.parquet`(GeoParquet,隨 repo 發布)+ `village_master.csv` |
 | 村里數 | 7,986 |
 | 欄位 | VILLCODE、COUNTYNAME、TOWNNAME、VILLNAME、households(家戶數)、population(人口數)、young_pop(20–39歲)、young_ratio、area_km2、pop_density、income_median(所得中位數,千元)、year_pop/income/boundary、geometry |
 | 人口 join 命中 | 7,759 / 7,986 = **97.2%**(界圖 VILLCODE == 人口 區域別代碼) |
