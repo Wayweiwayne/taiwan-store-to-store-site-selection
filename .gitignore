@@ -9,3 +9,9 @@ cache/
 .claude/
 # 老師提供的研究資料,公開授權未確認前不進版控
 inspiration/
+# 內部規劃與逐週工作紀錄:結論已併入 REPORT / P1_VALIDATION / 論文,不對外發布
+docs/planning/
+progress_reports/audit/
+progress_reports/W2_*.md
+progress_reports/W3_*.md
+progress_reports/WEEK1_REPORT.md

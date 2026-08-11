@@ -112,18 +112,18 @@
 - **尺度**:三項效標雖已推到村里層級,但村里仍不是門市集水區——有蝦皮據點的村里等效半徑中位數僅 343 公尺,遠小於 15 分鐘步行圈。hazard 模型仍只涵蓋 298 個鄉鎮。
 - **空間權重未做敏感度**:SAR/SEM 採 KNN k=8 而非 contiguity(為了不讓金門馬祖被整批剔除),診斷已確認 k=4/12 下不變,但空間模型本身未重做。
 
-每一條在 [`docs/planning/05_Phase2規劃.md`](docs/planning/05_Phase2規劃.md) 都被分成「值得先解 / 成本低但不翻案 / 資料不存在解不了」三類。
+每一條都被歸成「值得先解 / 成本低但不翻案 / 資料不存在解不了」三類。
 其中唯一**無法靠加班補回來**的是多期快照序列——稅籍檔沒有歇業日期,門市生命週期分析今天做不了,只能從現在開始累積。
 
 ## 專案結構
 
 ```
-paper/                 summary.Rmd(濃縮版 7 頁)+ main.Rmd(完整論文 33 頁)+ render.R
+paper/                 onepager_zh/en.Rmd(一頁式)+ summary.Rmd(7 頁)+ main.Rmd(33 頁)+ render.R
 src/pipeline/          資料抓取、geocode、E2SFCA、MCLP、加密、敏感度、外部驗證、空間計量
 src/viz/               出圖(共用 style.py:配色、中文字型、比例尺、指北針)+ 互動報告產生器
 web/                   index.html(互動地圖)、story.html、report.html、validation.html
 progress_reports/      CASE_STUDY.md(導讀)、REPORT.md(總報告)、P1_VALIDATION.md、figures/
-docs/                  DATA_SOURCES.md(資料溯源)、planning/(決策脈絡)
+docs/                  DATA_SOURCES.md(資料溯源)
 data/                  raw / interim / processed(未版控,見下)
 ```
 

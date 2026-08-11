@@ -10,7 +10,7 @@
   權重 W_ij = 高斯衰減 G(t) = exp(-t^2 / (2β^2)),t > t_max 者截斷為 0。
   Step1  供給比 R_j = S_j / Σ_i P_i·W_ij   (S_j=1;P_i=村里人口)
   Step2  可及性 A_i = Σ_j R_j·W_ij
-  走路 / 開車各算一版(常數見 W2_detour_calibration.md)。
+  走路 / 開車各算一版(常數由 calibrate_detour.py 校準)。
 
 輸出 data/processed/accessibility.csv:每村里 A_shopee_{walk,drive}、A_cvs_{walk,drive}、
 demand_score 與白地分層旗標。
@@ -27,7 +27,7 @@ from config import PROCESSED
 
 EARTH_KM = 6371.0088
 
-# --- 校準常數(progress_reports/W2_detour_calibration.md)---
+# --- 校準常數(由 calibrate_detour.py 在三型樣本區實建路網回歸而得)---
 MODES = {
     #        繞路係數  速度 km/h  高斯 β(分)  截斷 t_max(分)
     "walk":  {"detour": 1.26, "speed": 4.8,  "beta": 6.0, "tmax": 15.0},
