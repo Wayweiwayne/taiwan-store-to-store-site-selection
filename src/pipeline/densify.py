@@ -40,14 +40,14 @@ def load_target_and_median(vill: pd.DataFrame):
 
 
 def contribution_matrix(vill, cand):
-    """回傳 (ΔA 稀疏矩陣 [村里 × 候選], R_cand)。ΔA[:,k] = R_k·W_ik。"""
+    """回傳 (ΔA 稀疏矩陣 [村里 × 候選], R_cand, W)。ΔA[:,k] = R_k·W_ik。"""
     W = build_weights(vill, cand, M)                 # 村里 × 候選
     pop = vill["population"].to_numpy(float)
     demand = W.T @ pop
     with np.errstate(divide="ignore", invalid="ignore"):
         R = np.where(demand > 0, 1.0 / demand, 0.0)
     dA = W @ sparse.diags(R)
-    return dA.tocsc(), R
+    return dA.tocsc(), R, W.tocsc()
 
 
 def greedy_densify(A0, dA, target_idx, pop, med, max_new=200):
@@ -80,6 +80,58 @@ def greedy_densify(A0, dA, target_idx, pop, med, max_new=200):
     return chosen, np.array(curve), A
 
 
+def greedy_densify_netnew(A0, dA, Wc, S, target_idx, pop, med, max_new=200):
+    """同上,但每個村里的缺口消除量再乘上該點在當地的 Huff 份額 W_ik/(W_ik+S_i)。
+
+    §1g 揭露的問題:缺口函數只問「A 有沒有補到中位」,不問這些 A 是不是從既有蝦皮
+    門市身上搬來的。緊貼既有店的候選點帳面缺口消除很大,實際上只是把取件量分掉——
+    貪婪順序與淨新增人口的 Spearman ρ = −0.265,即**排序方向是反的**。
+
+    此處不另立雙目標權重(權重無從校準),改在缺口項上就地折減:候選 k 在村里 i
+    拿到的分數,按它在當地相對於既有網絡的吸引力份額打折。S_i = 0(既有網絡搆不到)
+    時份額為 1,分數不打折;既有店越近份額越低。
+
+    S 隨已選點滾動更新,因此同時擋住「新點互相貼」——原版只靠「跨過中位就不再得分」
+    擋這件事,擋不住兩個新點都停在中位以下的情形。
+    """
+    A = A0.copy()
+    tgt = np.zeros(len(A0), dtype=bool)
+    tgt[target_idx] = True
+    tpop = pop * tgt
+    S = S.astype(float).copy()
+
+    def deficit(a):
+        return (tpop * np.maximum(0.0, med - a)).sum()
+
+    dA = dA.tocsc()
+    Wc = Wc.tocsc()
+    chosen, curve = [], [deficit(A)]
+    avail = list(range(dA.shape[1]))
+    for _ in range(max_new):
+        best_k, best_score = -1, 0.0
+        for k in avail:
+            rows = dA.indices[dA.indptr[k]:dA.indptr[k + 1]]
+            if len(rows) == 0:
+                continue
+            d_a = dA.data[dA.indptr[k]:dA.indptr[k + 1]]
+            w = np.asarray(Wc[rows, k].todense()).ravel()
+            cut = tpop[rows] * (np.maximum(0.0, med - A[rows])
+                                - np.maximum(0.0, med - A[rows] - d_a))
+            score = float((cut * w / (w + S[rows])).sum())
+            if score > best_score + 1e-9:
+                best_k, best_score = k, score
+        if best_k < 0:
+            break
+        A = A + dA[:, best_k].toarray().ravel()
+        S = S + np.asarray(Wc[:, best_k].todense()).ravel()
+        chosen.append(best_k)
+        curve.append(deficit(A))
+        avail.remove(best_k)
+        if curve[-1] <= 1e-6:
+            break
+    return chosen, np.array(curve), A
+
+
 def main():
     vill = load_villages()
     df, med, elig = load_target_and_median(vill)
@@ -93,42 +145,84 @@ def main():
 
     A0 = df["A_shopee_drive"].fillna(0.0).to_numpy(float)
     pop = df["population"].to_numpy(float)
-    dA, R = contribution_matrix(vill, cand_geo)
+    dA, R, Wc = contribution_matrix(vill, cand_geo)
 
-    chosen, curve, Afin = greedy_densify(A0, dA, target_idx, pop, med, max_new=200)
-    closed = 1 - curve / curve[0]
+    shopee = pd.read_csv(PROCESSED / "shopee_stores.csv").dropna(subset=["lon", "lat"])
+    S = np.asarray(build_weights(vill, shopee, M).sum(axis=1)).ravel()
+    print(f"15 分車程內有既有蝦皮的村里 {int((S > 0).sum()):,}({(S > 0).mean():.1%})")
 
-    # 更易懂的指標:達中位的高優先人口占比(沿貪婪順序累加,ΔA 可加)
-    tgt_pop_total = pop[target_idx].sum()
-    A = A0.copy()
-    reach = [pop[target_idx][A[target_idx] >= med].sum() / tgt_pop_total]
-    for k in chosen:
-        A = A + dA[:, k].toarray().ravel()
-        reach.append(pop[target_idx][A[target_idx] >= med].sum() / tgt_pop_total)
-    reach = np.array(reach)
-
-    print(f"\n補 {len(chosen)} 點後:缺口消除 {closed[-1]:.1%}、"
-          f"達中位高優先人口占比 {reach[-1]:.1%}")
-    print("  補點數  缺口消除  達中位人口占比")
-    for n in [10, 20, 30, 50, 80, 120]:
-        if n <= len(chosen):
-            print(f"   +{n:3d}    {closed[n]:6.1%}    {reach[n]:6.1%}")
-
-    # 選點歸屬鄉鎮
     cand_full = df.loc[cand_mask].reset_index(drop=True)
-    sel = cand_full.iloc[chosen].copy()
-    sel.insert(0, "order", np.arange(1, len(sel) + 1))
-    town = sel.groupby(["COUNTYNAME", "TOWNNAME"]).size().sort_values(ascending=False)
-    print("\n補點鄉鎮分布 Top10:")
-    print(town.head(10).to_string())
+    tgt_pop_total = pop[target_idx].sum()
 
-    out = sel[["order", "VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME",
-               "lon", "lat", "population", "A_shopee_drive"]]
-    out.to_csv(PROCESSED / "densify_sites.csv", index=False, encoding="utf-8-sig")
-    cdf = pd.DataFrame({"n_new": np.arange(len(curve)), "deficit": curve,
-                        "closed_frac": closed, "reach_pop_frac": reach})
-    cdf.to_csv(PROCESSED / "densify_curve.csv", index=False, encoding="utf-8-sig")
-    print(f"\n[written] {PROCESSED/'densify_sites.csv'} / {PROCESSED/'densify_curve.csv'}")
+    def reach_curve(chosen):
+        """沿選點順序累加,回傳達中位的高優先人口占比(ΔA 可加)。"""
+        A = A0.copy()
+        out = [pop[target_idx][A[target_idx] >= med].sum() / tgt_pop_total]
+        for k in chosen:
+            A = A + dA[:, k].toarray().ravel()
+            out.append(pop[target_idx][A[target_idx] >= med].sum() / tgt_pop_total)
+        return np.array(out)
+
+    def net_new(chosen):
+        """清單累計淨新增服務人口:S_i = 0 之村里才算,且 S 隨已選點滾動更新。"""
+        Sr, tot = S.astype(float).copy(), []
+        for k in chosen:
+            col = Wc[:, k].tocoo()
+            i, w = col.row, col.data
+            tot.append(float((pop[i] * w / (w + Sr[i]) * (Sr[i] <= 0)).sum()))
+            Sr = Sr + np.asarray(Wc[:, k].todense()).ravel()
+        return np.array(tot)
+
+    runs = {}
+    for label, fn in [("缺口(原版)", greedy_densify),
+                      ("淨新增校正", greedy_densify_netnew)]:
+        args = (A0, dA, target_idx, pop, med) if fn is greedy_densify \
+            else (A0, dA, Wc, S, target_idx, pop, med)
+        chosen, curve, _ = fn(*args, max_new=200)
+        runs[label] = (chosen, curve, 1 - curve / curve[0], reach_curve(chosen),
+                       net_new(chosen))
+
+    print("\n=== 兩種目標函數對照 ===")
+    print(f"{'補點數':>8}{'缺口消除(原)':>14}{'缺口消除(校正)':>16}"
+          f"{'淨新增(原)':>14}{'淨新增(校正)':>15}")
+    for n in [10, 30, 50, 120, 200]:
+        row = [f"{n:>8}"]
+        for label in runs:
+            _, _, closed, _, nn = runs[label]
+            row.append(f"{closed[n]:>13.1%}" if n < len(closed) else f"{'—':>13}")
+        for label in runs:
+            *_, nn = runs[label]
+            row.append(f"{nn[:n].sum():>13,.0f}" if n <= len(nn) else f"{'—':>13}")
+        print("".join(row))
+
+    a, b = runs["缺口(原版)"], runs["淨新增校正"]
+    overlap = len(set(a[0][:50]) & set(b[0][:50]))
+    print(f"\n前 50 點重疊 {overlap} 個({overlap / 50:.0%});"
+          f"前 50 點淨新增 {a[4][:50].sum():,.0f} → {b[4][:50].sum():,.0f} 人"
+          f"(×{b[4][:50].sum() / max(a[4][:50].sum(), 1):.2f})")
+    print(f"前 50 點缺口消除 {a[2][50]:.1%} → {b[2][50]:.1%}"
+          f"(讓掉 {a[2][50] - b[2][50]:.1%} 個百分點換上面那個倍數)")
+
+    for label, fname in [("淨新增校正", "densify_sites.csv"),
+                         ("缺口(原版)", "densify_sites_deficit.csv")]:
+        chosen, curve, closed, reach, nn = runs[label]
+        sel = cand_full.iloc[chosen].copy()
+        sel.insert(0, "order", np.arange(1, len(sel) + 1))
+        sel["net_new_pop_step"] = nn
+        sel[["order", "VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME", "lon", "lat",
+             "population", "A_shopee_drive", "net_new_pop_step"]] \
+            .to_csv(PROCESSED / fname, index=False, encoding="utf-8-sig")
+        if label == "淨新增校正":
+            print("\n補點鄉鎮分布 Top10(淨新增校正):")
+            print(sel.groupby(["COUNTYNAME", "TOWNNAME"]).size()
+                  .sort_values(ascending=False).head(10).to_string())
+            pd.DataFrame({"n_new": np.arange(len(curve)), "deficit": curve,
+                          "closed_frac": closed, "reach_pop_frac": reach,
+                          "net_new_cum": np.r_[0, np.cumsum(nn)]}) \
+                .to_csv(PROCESSED / "densify_curve.csv", index=False,
+                        encoding="utf-8-sig")
+    print(f"\n[written] {PROCESSED/'densify_sites.csv'} / "
+          f"{PROCESSED/'densify_sites_deficit.csv'} / {PROCESSED/'densify_curve.csv'}")
 
 
 if __name__ == "__main__":

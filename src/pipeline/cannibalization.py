@@ -58,7 +58,8 @@ from accessibility import (EARTH_KM, MODES, build_weights, coverage_metrics,
 
 M = MODES["drive"]
 LISTS = {"MCLP": ("mclp_sites.csv", "rank"),
-         "加密": ("densify_sites.csv", "order")}
+         "加密": ("densify_sites.csv", "order"),
+         "加密(原版)": ("densify_sites_deficit.csv", "order")}
 
 
 def existing_pressure(vill: pd.DataFrame, shopee: pd.DataFrame) -> np.ndarray:
@@ -220,20 +221,26 @@ def main() -> None:
               .to_string().replace("\n", "\n   "))
 
     # 貪婪排序最大化的是缺口消除,完全沒看淨新增。兩者若脫鉤,排序本身就要打折。
-    a = d[d["list"] == "加密"].copy()
-    rho, prho = stats.spearmanr(a["order"], a["net_new_pop"])
-    top = a.nsmallest(50, "order")["net_new_pop"].sum()
-    best = a.nlargest(50, "net_new_pop")["net_new_pop"].sum()
-    far = a["nearest_shopee_min"] > M["tmax"]
-    low = a["cannibalization"].str.startswith("低分流")
+    # ρ 為負是**對的方向**(排越前面淨新增越大),問題在強度:−0.265 等於幾乎沒對齊。
     print("\n=== 加密清單的排序值不值得信 ===")
-    print(f"  Spearman(貪婪順序, 淨新增人口) ρ = {rho:+.3f}(p = {prho:.3g})")
-    print(f"  貪婪前 50 點淨新增 {top:,.0f} 人;改按淨新增取前 50 則為 {best:,.0f} 人"
-          f"(差 {best / top:.2f} 倍)")
-    print(f"  低分流點 {int(low.sum())} 個,其中 {int((low & far).sum())} 個"
-          f"本身就在既有蝦皮 {M['tmax']:.0f} 分集水區外"
-          f"({(low & far).sum() / max(low.sum(), 1):.0%})"
-          "——「加密」清單裡真正淨增的部分,其實是偏鄉覆蓋而不是加密")
+    for label in ["加密(原版)", "加密"]:
+        a = d[d["list"] == label].copy()
+        rho, prho = stats.spearmanr(a["order"], a["net_new_pop"])
+        top = a.nsmallest(50, "order")["net_new_pop"].sum()
+        best = a.nlargest(50, "net_new_pop")["net_new_pop"].sum()
+        far = a["nearest_shopee_min"] > M["tmax"]
+        low = a["cannibalization"].str.startswith("低分流")
+        print(f"\n  [{label}]")
+        print(f"    Spearman(順序, 淨新增人口) ρ = {rho:+.3f}(p = {prho:.3g})")
+        print(f"    前 50 點淨新增 {top:,.0f} 人;事後按淨新增重排取前 50 為 "
+              f"{best:,.0f} 人(離上界差 {best / top:.2f} 倍)")
+        print(f"    低分流點 {int(low.sum())} 個,其中 {int((low & far).sum())} 個"
+              f"本身就在既有蝦皮 {M['tmax']:.0f} 分集水區外"
+              f"({(low & far).sum() / max(low.sum(), 1):.0%})")
+    x = set(d.loc[d["list"] == "加密", "VILLCODE"].head(50))
+    y = set(d.loc[d["list"] == "MCLP", "VILLCODE"])
+    print(f"\n  校正後加密前 50 與 MCLP 30 點的村里重疊:{len(x & y)} 個"
+          "——校正把加密清單推向覆蓋擴張,需檢查它是否已退化成另一份 MCLP")
 
     print("\n=== 加密清單前 20 點逐點 ===")
     t = d[d["list"] == "加密"].head(20)
