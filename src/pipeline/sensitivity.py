@@ -106,7 +106,7 @@ def mclp_sensitivity(under_base_df):
 
 def build_candidate_frame():
     """MCLP 候選全集:分析區內、納入需求村里(未套用未涵蓋門檻),含 nearest_min。"""
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     pts = g.geometry.representative_point()
     base = pd.DataFrame({"VILLCODE": g["VILLCODE"].values,

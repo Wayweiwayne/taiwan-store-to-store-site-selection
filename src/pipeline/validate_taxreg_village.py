@@ -24,7 +24,7 @@ from validate_taxreg import (FLOW_FROM_ROC, _lr, _norm, extract_cvs_from_taxreg,
 
 
 def village_panel() -> gpd.GeoDataFrame:
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     d = pd.read_csv(PROCESSED / "demand_score.csv", dtype={"VILLCODE": str})
     g = g.merge(d[["VILLCODE", "demand_score", "include_in_demand"]],

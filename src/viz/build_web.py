@@ -51,7 +51,7 @@ def _bins(x: pd.Series) -> list[float]:
 
 
 def build_villages() -> tuple[dict, dict]:
-    g = gpd.read_file(PROCESSED / "village_master.gpkg")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     acc = pd.read_csv(PROCESSED / "accessibility.csv", dtype={"VILLCODE": str})
     acc = acc[["VILLCODE", "A_shopee_drive", "shopee_nearest_min", "shopee_n_15min",
                "ws_absolute", "ws_percapita", "market_type"]]

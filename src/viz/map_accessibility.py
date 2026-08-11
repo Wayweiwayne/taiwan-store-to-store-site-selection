@@ -27,7 +27,7 @@ BBOX = (119.9, 21.85, 122.05, 25.35)  # lon0, lat0, lon1, lat1
 
 
 def load():
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     a = pd.read_csv(PROCESSED / "accessibility.csv", dtype={"VILLCODE": str})
     g = g.merge(a, on="VILLCODE", how="left")

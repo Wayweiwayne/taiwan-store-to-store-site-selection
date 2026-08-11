@@ -155,7 +155,7 @@ def prepare_tgos_upload(kind: str = "open") -> None:
 
 def town_panel() -> pd.DataFrame:
     """鄉鎮級面板:人口、人口加權 demand_score。"""
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     d = pd.read_csv(PROCESSED / "demand_score.csv", dtype={"VILLCODE": str})
     v = g[["VILLCODE", "COUNTYNAME", "TOWNNAME", "population"]].merge(

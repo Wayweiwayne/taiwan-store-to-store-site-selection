@@ -6,9 +6,15 @@ Python 3.14 的嚴格 SSL 驗證會拒絕。這些是公開、無認證的開放
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import urllib3
 
 import requests
+
+# 本檔在 src/collect/ 下執行,共用設定與 TGOS 位址工具仍住在 src/pipeline/。
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 
 from config import REQUEST_TIMEOUT, USER_AGENT
 

@@ -28,7 +28,7 @@ from config import PROCESSED
 
 
 def village_geom() -> gpd.GeoDataFrame:
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     return g[["VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME",
               "population", "geometry"]]

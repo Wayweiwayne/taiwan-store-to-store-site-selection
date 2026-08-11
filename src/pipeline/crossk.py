@@ -34,7 +34,7 @@ SEED = 20260731
 
 
 def load_points():
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g = g[g["population"].fillna(0) > 0].to_crs(TWD97).reset_index(drop=True)
 
     def _xy(csv):

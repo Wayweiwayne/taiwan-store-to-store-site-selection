@@ -8,11 +8,17 @@ OK 官網門市查詢 `convenient_shopSearch_Result.aspx` 為公開 GET 端點,
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import re
 import time
 
 import pandas as pd
 import requests
+
+# 本檔在 src/collect/ 下執行,共用設定與 TGOS 位址工具仍住在 src/pipeline/。
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 
 from config import RAW, USER_AGENT, REQUEST_TIMEOUT, CRAWL_DELAY
 from retry import with_retry

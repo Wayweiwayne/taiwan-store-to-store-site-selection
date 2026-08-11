@@ -28,7 +28,7 @@ TOP_N = 6
 
 def main():
     apply_style()
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     a = pd.read_csv(PROCESSED / "accessibility.csv", dtype={"VILLCODE": str})
     a = a.drop(columns=["population"])  # gpkg 已有 population,避免欄名衝突

@@ -2,7 +2,43 @@
 .env
 __pycache__/
 *.pyc
-data/
+# data/ 預設不進版控(原始檔含數百 MB 的全國稅籍與國土測繪圖資),
+# 但下面白名單列出的「種子資料」隨 repo 發布:那是分析線的實際起點,
+# clone 下來即可從 accessibility.py 一路跑到出圖,不必重爬也不必重新定位。
+# 逐檔來源與授權見 docs/DATA_SOURCES.md。
+data/*
+!data/processed/
+!data/interim/
+!data/raw/
+data/processed/*
+data/interim/*
+data/raw/*
+
+# 村里主表:7,986 村里界 + 人口/所得/戶數。GeoParquet 而非 GPKG(39→18 MB,幾何無損)
+!data/processed/village_master.parquet
+!data/processed/village_master.csv
+# 門市點位。爬蟲重跑會拿到不同時點的結果,論文數字就對不上,故以此封存版為準
+!data/processed/shopee_stores.csv
+!data/processed/cvs_all.csv
+!data/processed/cvs_711_family.csv
+!data/processed/hilife_stores.csv
+!data/processed/okmart_stores.csv
+# 從 700 MB 全國稅籍檔篩出的超商子集(三檔營業狀態互斥,合起來是歷來登記全集)
+!data/interim/cvs_taxreg_open.csv
+!data/interim/cvs_taxreg_2607.csv
+!data/interim/cvs_taxreg_susp.csv
+# Internet Archive 封存的四期歷史在營檔,已篩出超商;用於還原退場時點與 hazard 模型
+!data/interim/taxreg_edition_*.csv
+# TGOS 批次定位結果。這批最補不回來:網頁上傳 + email 回信的人工流程,
+# 每日上限 1 萬筆,4.7 萬筆地址要分十幾天才送得完
+!data/interim/*_tgos_idmap.csv
+!data/raw/taxreg_tgos/
+!data/raw/taxreg_open_tgos/
+!data/raw/hilife_tgos/
+!data/raw/okmart_addr.csv
+!data/raw/Address_Finish.csv
+!data/raw/Address_Finish_r2.csv
+
 .ipynb_checkpoints/
 *.log
 cache/
@@ -15,3 +51,6 @@ progress_reports/audit/
 progress_reports/W2_*.md
 progress_reports/W3_*.md
 progress_reports/WEEK1_REPORT.md
+# TGOS 超額批次的回傳:每一列都是「已超過比對筆數限制」,無任何座標,
+# load_tgos_results() 本來就會整批濾掉
+data/raw/taxreg_tgos/*QUOTA_FAIL*.csv

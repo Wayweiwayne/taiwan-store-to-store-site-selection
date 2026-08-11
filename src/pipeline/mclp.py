@@ -34,7 +34,7 @@ def _cover_radius_km(minutes: float) -> float:
 
 
 def load_underserved() -> pd.DataFrame:
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     pts = g.geometry.representative_point()
     base = pd.DataFrame({

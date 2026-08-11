@@ -140,7 +140,11 @@ def report(m: gpd.GeoDataFrame) -> None:
 if __name__ == "__main__":
     m = build()
     report(m)
-    out = PROCESSED / "village_master.gpkg"
-    m.to_file(out, driver="GPKG", layer="village_master")
+    out = PROCESSED / "village_master.parquet"
+    # GeoParquet 而非 GPKG:39 MB → 18 MB,得以隨 repo 發布,且幾何逐點無損。
+    # 曾試過把座標捨入到小數 5 位(約 1 公尺)再壓到 11 MB,但 representative_point()
+    # 會因此跳位,最近門市時間最多差 2.03 分鐘、2 個村里的 market_type 被改判——
+    # 算出來的數字就對不上已發布的論文,故不做任何精度處理。
+    m.to_parquet(out, compression="brotli")
     m.drop(columns="geometry").to_csv(PROCESSED / "village_master.csv", index=False, encoding="utf-8-sig")
     print(f"\n完成 → {out}")

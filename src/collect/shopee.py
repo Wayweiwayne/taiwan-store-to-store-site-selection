@@ -12,12 +12,18 @@
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import json
 import math
 import time
 
 import pandas as pd
 import requests
+
+# 本檔在 src/collect/ 下執行,共用設定與 TGOS 位址工具仍住在 src/pipeline/。
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 
 from config import (
     CRAWL_DELAY,

@@ -12,11 +12,15 @@
 """
 from __future__ import annotations
 
+from pathlib import Path
 import sys
 
 import numpy as np
 import pandas as pd
 import requests
+
+# 本檔在 src/collect/ 下執行,共用設定與 TGOS 位址工具仍住在 src/pipeline/。
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 
 from config import INTERIM, PROCESSED, RAW, REQUEST_TIMEOUT
 from geocode_ok import TOWN_RE, _read_result, clean_addr, to_wgs84

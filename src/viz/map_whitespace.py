@@ -41,7 +41,7 @@ ISLANDS = [
 
 
 def load():
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     a = pd.read_csv(PROCESSED / "accessibility.csv", dtype={"VILLCODE": str})
     return g.merge(a, on="VILLCODE", how="left")

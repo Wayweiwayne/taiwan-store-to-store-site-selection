@@ -28,7 +28,7 @@ TARGET_TYPE = "競爭已佔·高優先"
 
 def load_target_and_median(vill: pd.DataFrame):
     a = pd.read_csv(PROCESSED / "accessibility.csv", dtype={"VILLCODE": str})
-    g = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    g = gpd.read_parquet(PROCESSED / "village_master.parquet")
     g["VILLCODE"] = g["VILLCODE"].astype(str)
     names = g[["VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME"]]
     df = (vill.merge(a[["VILLCODE", "A_shopee_drive", "market_type"]], on="VILLCODE",

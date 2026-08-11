@@ -47,7 +47,7 @@ def _tmax_radius_km(m: dict) -> float:
 
 
 def load_villages() -> pd.DataFrame:
-    gdf = gpd.read_file(PROCESSED / "village_master.gpkg", layer="village_master")
+    gdf = gpd.read_parquet(PROCESSED / "village_master.parquet")
     gdf["VILLCODE"] = gdf["VILLCODE"].astype(str)
     pts = gdf.geometry.representative_point()  # 保證落在多邊形內
     df = pd.DataFrame({
