@@ -64,9 +64,11 @@ def _norm(s: pd.Series) -> pd.Series:
     稅籍地址的行政區名常夾全形空白(如「嘉義市東　區」「臺中市西　屯　區」),
     不去掉會讓 1,666 筆(7.3%)比對不到,且集中在少數縣市 → 系統性偏誤。
     """
+    # 全形空白寫成字面字元而非 \u3000:裝了 pyarrow 之後 pandas 改用 Arrow 字串後端,
+    # 正則交給 RE2 執行,而 RE2 不認 \uXXXX 跳脫,會直接拋 ArrowInvalid。
     trans = str.maketrans("０１２３４５６７８９臺", "0123456789台")
     return (s.astype(str).str.translate(trans)
-             .str.replace(r"[\s\u3000]", "", regex=True))
+             .str.replace("[\\s\u3000]", "", regex=True))
 
 
 def extract_cvs_from_taxreg(kind: str = "open") -> pd.DataFrame:

@@ -184,11 +184,13 @@ def main() -> None:
 
     v["stock_per_10k"] = v["n_stock"] / pop * 1e4
     v["flow_per_10k"] = v["n_flow"] / pop * 1e4
+    v["closed_per_10k"] = v["n_closed"] / pop * 1e4
     v["demand_z"] = z
     v["saturation_z"] = sat
     out = v[["VILLCODE", "COUNTYNAME", "TOWNNAME", "VILLNAME", "population",
              "demand_score", "demand_z", "n_stock", "n_pre", "n_flow",
-             "n_closed", "stock_per_10k", "flow_per_10k", "saturation_z"]]
+             "n_closed", "stock_per_10k", "flow_per_10k", "closed_per_10k",
+             "saturation_z"]]
     out.to_csv(PROCESSED / "taxreg_village_validation.csv",
                index=False, encoding="utf-8-sig")
     pd.DataFrame(rows).to_csv(PROCESSED / "taxreg_validation_stats_village.csv",
