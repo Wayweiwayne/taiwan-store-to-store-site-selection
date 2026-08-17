@@ -11,6 +11,7 @@
 main_files/
 summary_files/
 *.pdf
+!main.pdf
 !summary.pdf
 !onepager_zh.pdf
 !onepager_en.pdf

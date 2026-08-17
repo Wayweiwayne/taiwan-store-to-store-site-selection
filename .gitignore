@@ -39,6 +39,11 @@ data/raw/*
 !data/raw/Address_Finish.csv
 !data/raw/Address_Finish_r2.csv
 
+# 一頁式摘要的內嵌圖:只有 paper/onepager_*.Rmd 建置時吃它,對外沒有任何頁面引用,
+# onepager_figure.py 幾秒就重畫得出來。編好的 PDF 本身有進版控。
+progress_reports/figures/onepager_zh.png
+progress_reports/figures/onepager_en.png
+
 .ipynb_checkpoints/
 *.log
 cache/

@@ -9,9 +9,11 @@
 
 **[▸ 濃縮版報告(PDF,7 頁)](paper/summary.pdf)** —— 想再深一層從這裡開始。技術如何對應到具體障礙、未通過的檢定、可執行的結論與其使用邊界。
 
+**[▸ 完整論文(PDF,33 頁)](paper/main.pdf)** —— 全部的推導、檢定與穩健性分析。
+
 **[▸ 互動地圖(可直接開)](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/)** —— 7,986 村里面量圖可切換四個主題、疊上 17,570 個門市點位與選點結果,滑過任一村里即顯示白地分數與全國排名。
 
-**[▸ 專案導讀](progress_reports/CASE_STUDY.md)** · [成果總報告](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/report.html) · [驗證專章](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/validation.html) —— 完整論文(33 頁)以 `paper/main.Rmd` 編譯,`cd paper && Rscript render.R`。
+**[▸ 專案導讀](progress_reports/CASE_STUDY.md)** · [成果總報告](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/report.html) · [驗證專章](https://wayweiwayne.github.io/taiwan-store-to-store-site-selection/web/validation.html) —— 四份 PDF 均由 `paper/*.Rmd` 編譯,`cd paper && Rscript render.R` 可一鍵重編。
 
 ---
 
