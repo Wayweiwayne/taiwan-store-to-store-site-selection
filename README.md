@@ -191,8 +191,14 @@ python src/pipeline/crossk_adjusted.py          # 共變數調整 + 縣市 FE + 
 python src/pipeline/snapshot.py capture   # 抓一期,筆數異常會標 suspect 不列入有效觀測
 python src/pipeline/snapshot.py diff      # 比對最近兩期:進場 / 退場 / 地址異動
 python src/pipeline/snapshot.py status    # 看離存活分析所需的 8 期還差多少
-#   排程(系統管理員 PowerShell,只需做一次):
-#   schtasks /create /tn "cvs-weekly-snapshot" /tr "<repo>\scripts\weekly_snapshot.bat" /sc weekly /d MON /st 03:00
+#   排程(系統管理員 PowerShell,只需做一次)。不用 schtasks 的原因是它排不出
+#   -StartWhenAvailable:個人電腦半夜多半是關機的,漏掉的那一週補不回來。
+#   Register-ScheduledTask -TaskName "cvs-weekly-snapshot" -Force `
+#     -Action  (New-ScheduledTaskAction -Execute "<repo>\scripts\weekly_snapshot.bat") `
+#     -Trigger (New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday -At 10:00) `
+#     -Settings(New-ScheduledTaskSettingsSet -StartWhenAvailable `
+#                 -ExecutionTimeLimit (New-TimeSpan -Hours 2) `
+#                 -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 30))
 
 # 出圖與報告
 python src/viz/corr_network.py        # 其餘 src/viz/*.py 同
