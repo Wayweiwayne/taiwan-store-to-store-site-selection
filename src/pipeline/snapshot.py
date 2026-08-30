@@ -21,10 +21,14 @@ from __future__ import annotations
 import hashlib
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 import pandas as pd
 
 from config import DATA, ROOT
+
+# 五支爬蟲住在 src/collect/(一次性採集,與分析線分開),但快照每週都要呼叫它們。
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "collect"))
 
 SNAP = DATA / "snapshots"
 # 快照本體放 data/(未進版控、量大),但 manifest 是「這期到底有沒有抓成功」的唯一
@@ -116,7 +120,22 @@ def capture(date: str | None = None, only: str | None = None) -> None:
 
     man = pd.concat([man, pd.DataFrame(rows)], ignore_index=True)
     man.to_csv(MANIFEST, index=False, encoding="utf-8-sig")
-    print(f"\n[written] {out_dir}\n[written] {MANIFEST}")
+
+    n_ok = sum(r["status"] == "ok" for r in rows)
+    n_susp = sum(r["status"] == "suspect" for r in rows)
+    n_fail = sum(r["status"] == "failed" for r in rows)
+    print(f"\n本期結果:ok {n_ok} / suspect {n_susp} / failed {n_fail}")
+
+    # 全軍覆沒代表的是環境層級的問題(import 壞掉、沒網路),不是單一來源改版。
+    # 這種情況下留著空目錄最危險——事後看目錄列表會以為這期有抓到。刪掉並以
+    # 非零離開,讓排程器與 cron.log 兩邊都留下看得見的失敗紀錄。
+    if rows and n_ok == 0 and n_susp == 0:
+        if not any(out_dir.iterdir()):
+            out_dir.rmdir()
+        print(f"[FATAL] 全部 {n_fail} 個來源都失敗,已刪除空的 {out_dir.name} 目錄")
+        sys.exit(1)
+
+    print(f"[written] {out_dir}\n[written] {MANIFEST}")
 
 
 def diff(source: str | None = None) -> pd.DataFrame:
